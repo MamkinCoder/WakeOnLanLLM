@@ -48,6 +48,41 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/terminal.js\" defer></script>") {
 		t.Fatal("terminal script missing from home page")
 	}
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js\" defer></script>") {
+		t.Fatal("status script missing from home page")
+	}
+}
+
+func TestActiveRequestStatus(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer upstream.Close()
+	g := testGateway(t, upstream)
+	r := httptest.NewRequest("GET", "http://example.test/status", nil)
+	w := httptest.NewRecorder()
+	g.status(w, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"state":"ready"`) {
+		t.Fatalf("idle status: %d %s", w.Code, w.Body.String())
+	}
+	g.db.People[0].Active = 1
+	w = httptest.NewRecorder()
+	g.status(w, r)
+	if !strings.Contains(w.Body.String(), `"state":"coding"`) || !strings.Contains(w.Body.String(), `"active":[{"name":"Ada","avatar":"/assets/avatars/av01.png"}]`) {
+		t.Fatalf("active status: %s", w.Body.String())
+	}
+	g.db.People = append(g.db.People, &person{Name: "Bea", Avatar: "av03", Active: 1})
+	w = httptest.NewRecorder()
+	g.status(w, r)
+	if !strings.Contains(w.Body.String(), `{"name":"Bea","avatar":"/assets/avatars/av03.png"}`) {
+		t.Fatalf("two active users: %s", w.Body.String())
+	}
+	g.gamingUntil = time.Now().Add(time.Minute)
+	w = httptest.NewRecorder()
+	g.status(w, r)
+	if !strings.Contains(w.Body.String(), `"state":"gaming"`) {
+		t.Fatalf("gaming status: %s", w.Body.String())
+	}
 }
 
 func TestAvatarArtworkAndLegacyAccounts(t *testing.T) {
@@ -174,10 +209,20 @@ func TestOnlyTwoActive(t *testing.T) {
 		case <-time.After(5 * time.Millisecond):
 		}
 	}
+	status := httptest.NewRecorder()
+	g.status(status, httptest.NewRequest("GET", "http://example.test/status", nil))
+	if !strings.Contains(status.Body.String(), `"state":"coding"`) || !strings.Contains(status.Body.String(), `"active":[{"name":"Ada","avatar":"/assets/avatars/av01.png"}]`) {
+		t.Fatalf("running status: %s", status.Body.String())
+	}
 	close(release)
 	wg.Wait()
 	if maxActive.Load() != 2 || g.queued.Load() != 0 || g.db.People[0].Requests != 3 {
 		t.Fatalf("active=%d queued=%d requests=%d", maxActive.Load(), g.queued.Load(), g.db.People[0].Requests)
+	}
+	status = httptest.NewRecorder()
+	g.status(status, httptest.NewRequest("GET", "http://example.test/status", nil))
+	if !strings.Contains(status.Body.String(), `"active":[]`) {
+		t.Fatalf("finished status: %s", status.Body.String())
 	}
 }
 

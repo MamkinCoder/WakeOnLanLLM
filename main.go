@@ -51,6 +51,7 @@ func avatarPath(value string) string {
 type person struct {
 	Name             string    `json:"name"`
 	Avatar           string    `json:"avatar"`
+	Active           int       `json:"-"`
 	KeyHash          string    `json:"key_hash"`
 	Requests         int64     `json:"requests"`
 	PromptTokens     int64     `json:"prompt_tokens"`
@@ -58,6 +59,11 @@ type person struct {
 	CachedTokens     int64     `json:"cached_tokens"`
 	BiggestPrompt    int64     `json:"biggest_prompt"`
 	LastUsed         time.Time `json:"last_used"`
+}
+
+type activePerson struct {
+	Name   string `json:"name"`
+	Avatar string `json:"avatar"`
 }
 
 type database struct {
@@ -125,11 +131,17 @@ func main() {
 	mux.HandleFunc("GET /", g.home)
 	mux.Handle("GET /assets/fonts/", http.StripPrefix("/assets/fonts/", http.FileServer(http.Dir("assets/fonts"))))
 	mux.HandleFunc("GET /assets/terminal.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/terminal.js") })
+	mux.HandleFunc("GET /assets/status.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/status.js") })
 	mux.HandleFunc("GET /assets/logo.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/logo.png") })
+	mux.HandleFunc("GET /assets/aperture-spinner.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/aperture-spinner.png") })
+	mux.HandleFunc("GET /assets/status-gaming.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/status-gaming.png") })
+	mux.HandleFunc("GET /assets/status-loading.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/status-loading.png") })
+	mux.HandleFunc("GET /assets/status-sleep.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/status-sleep.png") })
 	mux.Handle("GET /assets/avatars/", http.StripPrefix("/assets/avatars/", http.FileServer(http.Dir("assets/avatars"))))
 	mux.HandleFunc("POST /register", g.register)
 	mux.HandleFunc("POST /internal/state", g.setState)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
+	mux.HandleFunc("GET /status", g.status)
 	mux.HandleFunc("GET /v1/models", g.models)
 	mux.HandleFunc("POST /v1/chat/completions", g.proxy)
 	mux.HandleFunc("POST /v1/completions", g.proxy)
@@ -196,7 +208,7 @@ func (g *gateway) home(w http.ResponseWriter, r *http.Request) {
 		}
 		return a > b
 	})
-	status := g.pcState(r.Context())
+	status, _ := g.currentStatus(r.Context())
 	d := struct {
 		People         []person
 		Avatars        []string
@@ -407,6 +419,33 @@ func (g *gateway) pcState(ctx context.Context) string {
 	return "off"
 }
 
+func (g *gateway) currentStatus(ctx context.Context) (string, []activePerson) {
+	state := g.pcState(ctx)
+	g.mu.Lock()
+	active := make([]activePerson, 0, len(g.db.People))
+	for _, p := range g.db.People {
+		if p.Active > 0 {
+			active = append(active, activePerson{Name: p.Name, Avatar: avatarPath(p.Avatar)})
+		}
+	}
+	g.mu.Unlock()
+	if state != "gaming" && len(active) > 0 {
+		state = "coding"
+	}
+	return state, active
+}
+
+func (g *gateway) status(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	state, active := g.currentStatus(r.Context())
+	json.NewEncoder(w).Encode(struct {
+		State          string         `json:"state"`
+		WakeConfigured bool           `json:"wake_configured"`
+		Active         []activePerson `json:"active"`
+	}{State: state, WakeConfigured: len(g.mac) == 6, Active: active})
+}
+
 func (g *gateway) wake() error {
 	if len(g.mac) != 6 {
 		return errors.New("wake-on-LAN is not configured")
@@ -521,6 +560,14 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	up.Header.Set("Content-Type", "application/json")
+	g.mu.Lock()
+	p.Active++
+	g.mu.Unlock()
+	defer func() {
+		g.mu.Lock()
+		p.Active--
+		g.mu.Unlock()
+	}()
 	resp, err := g.client.Do(up)
 	if err != nil {
 		http.Error(w, "model unavailable", 502)
