@@ -15,7 +15,7 @@ const pageHTML = `<!doctype html>
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
 body{position:relative;margin:0;min-width:320px;background:#e8eef2}
-body::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(#ffffff52 0 1px,transparent 1px 4px)}
+body::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("/assets/scanlines.png") repeat;filter:brightness(.5);opacity:.28}
 .terminal-field{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));overflow:hidden;pointer-events:none;color:#526574;opacity:.7;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
 .terminal-block{width:min(var(--width),96%);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .terminal-block:nth-child(odd){justify-self:start;margin-left:clamp(0px,2vw,24px)}

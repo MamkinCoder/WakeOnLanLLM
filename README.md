@@ -35,6 +35,10 @@ Once a Cloudflare account and hostname are chosen, create a named Cloudflare Tun
 
 On Windows, run `scripts/windows-gaming.ps1` at sign-in with Task Scheduler, passing the public HTTPS gateway URL and `STATE_SECRET`. It sends a `gaming` heartbeat every 30 seconds; the state expires after 90 seconds. When Arch and SmallTide answer `/health`, the page shows `ready`; otherwise it shows `off`. With no Windows heartbeat, the gateway cannot distinguish Windows gaming from a powered-off PC.
 
+## Visual asset
+
+The scanline tile is [Simple Horizontal Light](https://www.transparenttextures.com/simple-horizontal-light.html) by Fabricio via Subtle Patterns, used under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The original 4×4 PNG is stored locally in assets/scanlines.png.
+
 ## OpenCode and benchmark
 
 Use the public base URL `https://YOUR_HOST/v1`, model `qwen4-35b-a3b`, and your personal key as the OpenAI API key. `/v1/models`, `/v1/chat/completions`, and `/v1/completions` are supported. The first request after shutdown can wait up to four minutes while the PC boots; the client must allow that timeout.
