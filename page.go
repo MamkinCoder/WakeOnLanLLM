@@ -15,26 +15,19 @@ const pageHTML = `<!doctype html>
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
 body{margin:0;min-width:320px;background:#e8eef2}
-.terminal-field{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;color:#526574;opacity:.24;font:500 .78rem/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
-.terminal-line{position:absolute;display:block;white-space:pre;clip-path:inset(0 100% 0 0);animation:terminal-type 13s steps(24,end) infinite}
-@keyframes terminal-type{0%,6%{clip-path:inset(0 100% 0 0)}45%,58%{clip-path:inset(0 0 0 0)}94%,100%{clip-path:inset(0 100% 0 0)}}
-.terminal-line:nth-child(1){top:8%;left:3%;animation-duration:12s;animation-delay:-2s}
-.terminal-line:nth-child(2){top:17%;left:63%;animation-duration:16s;animation-delay:-9s}
-.terminal-line:nth-child(3){top:28%;left:22%;animation-duration:14s;animation-delay:-6s}
-.terminal-line:nth-child(4){top:38%;left:71%;animation-duration:18s;animation-delay:-13s}
-.terminal-line:nth-child(5){top:49%;left:5%;animation-duration:15s;animation-delay:-11s}
-.terminal-line:nth-child(6){top:59%;left:56%;animation-duration:13s;animation-delay:-4s}
-.terminal-line:nth-child(7){top:69%;left:16%;animation-duration:17s;animation-delay:-12s}
-.terminal-line:nth-child(8){top:78%;left:67%;animation-duration:14s;animation-delay:-8s}
-.terminal-line:nth-child(9){top:87%;left:3%;animation-duration:16s;animation-delay:-5s}
-.terminal-line:nth-child(10){top:93%;left:52%;animation-duration:12s;animation-delay:-10s}
-.terminal-paused .terminal-line,.terminal-hidden .terminal-line{animation-play-state:paused}
+.terminal-field{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;color:#526574;opacity:.65;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
+.terminal-block{position:absolute;width:min(42ch,88%);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.terminal-block:nth-child(1){top:5%;left:3%}
+.terminal-block:nth-child(2){top:22%;right:3%}
+.terminal-block:nth-child(3){top:40%;left:10%}
+.terminal-block:nth-child(4){top:59%;right:8%}
+.terminal-block:nth-child(5){top:78%;left:4%}
 .terminal-toggle{position:fixed;right:14px;bottom:14px;z-index:3;min-height:32px;padding:6px 10px;border:1px solid #b5c3cc;border-radius:8px;background:#eef2f4ed;color:#40586a;font:600 .72rem/1 ui-monospace,SFMono-Regular,Consolas,monospace;cursor:pointer;box-shadow:0 3px 12px #64778635}
 main{max-width:1220px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 72px}
 a{color:#075b97;text-underline-offset:3px}
 button,input{font:inherit}
 :where(a,button,input):focus-visible{outline:3px solid #006cb4;outline-offset:3px}
-.shell{padding:clamp(8px,2vw,20px)}
+.shell{position:relative;isolation:isolate;padding:clamp(8px,2vw,20px)}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:24px;border-bottom:1px solid #d5e0e7}
 .brand{display:flex;align-items:center;gap:12px;font-family:"Roboto Condensed",sans-serif;font-size:1.55rem;font-weight:700;letter-spacing:.025em;line-height:1}
 .brand-mark{display:grid;grid-template-columns:repeat(2,14px);gap:3px;transform:rotate(-18deg)}
@@ -43,15 +36,17 @@ button,input{font:inherit}
 .top-meta{font-family:"Roboto Condensed",sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.11em;text-transform:uppercase;color:#466275;text-align:right}
 .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.7fr);gap:20px;margin-top:22px}
 .tile{position:relative;background:#fff;border-radius:16px;box-shadow:0 13px 28px #869baa2b,0 3px 7px #758b9a1f;overflow:hidden}
+.hero .intro,.metrics .tile,.work .tile{background:#ffffffc0}
 .intro{padding:clamp(25px,4vw,48px);min-height:290px;display:flex;flex-direction:column;justify-content:center}
 h1,h2,h3,p{margin-top:0}
 h1,h2,h3,.metric-number,.state-name,.rank-number{font-family:"Roboto Condensed",sans-serif}
 h1{font-size:clamp(3.35rem,8vw,6rem);font-weight:700;line-height:.91;letter-spacing:-.025em;margin-bottom:20px;max-width:680px;text-wrap:balance}
+.intro h1{font-size:clamp(2.4rem,5.5vw,4.4rem);overflow-wrap:anywhere}
 h1 em{font-style:normal;color:#087bc5}
 .intro p{max-width:54ch;color:#466071;font-size:1.04rem;margin-bottom:0}
-.state-tile{background:#e8f4fc;padding:27px 28px;display:flex;flex-direction:column;justify-content:space-between;min-height:290px;isolation:isolate;container-type:inline-size}
+.state-tile{background:#e8f4fcc0;padding:27px 28px;display:flex;flex-direction:column;justify-content:space-between;min-height:290px;isolation:isolate;container-type:inline-size}
 .state-tile:before{content:"";position:absolute;width:188px;height:188px;right:-48px;top:-50px;border-radius:38px;transform:rotate(22deg);background:#d4eaf8;box-shadow:0 16px 30px #227fb42d;z-index:-1}
-.state-tile.ready{background:#e5f3fc}.state-tile.gaming{background:#fff0e4}.state-tile.off{background:#edf1f3}
+.state-tile.ready{background:#e5f3fcc0}.state-tile.gaming{background:#fff0e4c0}.state-tile.off{background:#edf1f3c0}
 .state-heading{font-family:"Roboto Condensed",sans-serif;letter-spacing:.12em;font-size:.92rem;font-weight:700;text-transform:uppercase;color:#385771}
 .signal{width:48px;height:48px;border-radius:14px;background:#087bc5;box-shadow:0 8px 17px #087bc56b;align-self:flex-end}
 .gaming .signal{background:#e97020;box-shadow:0 8px 17px #e970206b}.off .signal{background:#81909b;box-shadow:0 8px 17px #81909b38}
@@ -121,7 +116,7 @@ legend{padding:0}
 .warning-tile p{margin:0;color:#6d452b;font-size:.9rem}
 .back{display:inline-block;margin-top:23px;font-weight:700}
 @media(max-width:850px){.hero,.work{grid-template-columns:1fr}.state-tile{min-height:210px}.key-layout{grid-template-columns:1fr}.metrics{margin-bottom:22px}.board-empty{min-height:0}.empty-state{min-height:210px}}
-@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{padding:5px 3px 18px}.top-meta{font-size:.77rem;max-width:110px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}.terminal-line:nth-child(2n){display:none}.terminal-field{opacity:.18}}
+@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{padding:5px 3px 18px}.top-meta{font-size:.77rem;max-width:110px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}.terminal-field{opacity:.45}.terminal-block:nth-child(n){left:5%;right:auto;width:90%}}
 @media(prefers-reduced-motion:reduce){.ready .signal{animation:none}.avatars span,.submit{transition:none}.terminal-field,.terminal-toggle{display:none}}
 </style>
 </head>
@@ -134,10 +129,21 @@ legend{padding:0}
 <aside class="tile warning-tile"><strong>Не потеряй ключ.</strong><p>Входа в аккаунт и восстановления нет. Сохрани ключ в менеджере паролей, прежде чем закрыть страницу.</p></aside>
 </div>
 {{else}}
-<div class="terminal-field" aria-hidden="true"><span class="terminal-line">$ ./wake --when-needed</span><span class="terminal-line">&gt; test subject #0001</span><span class="terminal-line">$ cat /dev/curiosity</span><span class="terminal-line">&gt; the cake is in cache</span><span class="terminal-line">$ sudo summon qwen4</span><span class="terminal-line">&gt; queue: awaiting chaos</span><span class="terminal-line">$ grep answers /brain</span><span class="terminal-line">&gt; loading bad ideas...</span><span class="terminal-line">$ ping the-machine</span><span class="terminal-line">&gt; experiments never end</span></div>
+<div class="terminal-field" aria-hidden="true">
+<p class="terminal-block">$ cat /lab/notes/001
+Подопытный сообщил, что у него «всего один маленький вопрос». Машина проснулась, изучила вопрос и тихо попросила ещё электричества. Эксперимент продолжается.</p>
+<p class="terminal-block">$ tail -f /var/log/curiosity
+Заявка на гениальную идею принята. Идея поставлена в очередь за двумя другими гениальными идеями и одним вопросом про кота. Ожидание не считается научной неудачей.</p>
+<p class="terminal-block">$ inspect /shared/brain
+Внутри обнаружены токены, немного кеша и следы ночного вдохновения. Сотрудникам запрещено кормить модель после полуночи. Модель утверждает, что это правило придумали сотрудники.</p>
+<p class="terminal-block">$ ./find-answer --verbose
+Ответ пока не найден, зато обнаружены семь новых способов сформулировать вопрос. Один из них выглядит подозрительно умным. Система записала его на всякий случай.</p>
+<p class="terminal-block">$ cat /experiments/tomorrow.txt
+Завтра мы снова проверим, сколько людей могут одновременно спорить с одной видеокартой. Видеокарта уже знает результат, но отказывается делиться им без API-ключа.</p>
+</div>
 <button class="terminal-toggle" type="button">Пауза фона</button>
 <section class="hero" aria-label="Состояние станции">
-<div class="tile intro"><h1>Ебашь.<br><em>Узнаешь.</em></h1><p>Одна модель Qwen4 на всех. Вводи общий пароль, выбирай эмодзи и отправляй запросы. Когда настроим пробуждение по сети, маленький Pi сам поднимет выключенный ПК.</p></div>
+<div class="tile intro"><h1>P2P 67 SaaS<br><em>Я вайбкодер-...</em></h1><p>Одна модель Qwen4 на всех. Вводи общий пароль, выбирай эмодзи и отправляй запросы. Когда настроим пробуждение по сети, маленький Pi сам поднимет выключенный ПК.</p></div>
 <div class="tile state-tile {{.State}}" role="status"><div class="state-heading">Состояние ПК / Сейчас</div><div class="signal" aria-hidden="true"></div><div><div class="state-name">{{if eq .State "ready"}}Готов{{else if eq .State "gaming"}}Играют{{else}}Выключен{{end}}</div><p class="state-note">{{if eq .State "ready"}}Модель принимает запросы.{{else if eq .State "gaming"}}Сейчас на ПК играют. Попробуй позже.{{else if .WakeConfigured}}ПК проснётся после следующего запроса.{{else}}Пробуждение по сети пока не настроено.{{end}}</p></div></div>
 </section>
 <div class="metrics" aria-label="Нагрузка на станцию"><div class="tile metric"><span class="metric-number">{{len .People}}</span><span class="metric-label">подопытных</span></div><div class="tile metric"><span class="metric-number">{{.Queued}}</span><span class="metric-label">ждут в очереди</span></div><div class="tile metric"><span class="metric-number">02</span><span class="metric-label">запроса одновременно</span></div></div>
@@ -147,9 +153,26 @@ legend{padding:0}
 </div>
 <script>
 const toggle=document.querySelector('.terminal-toggle')
-toggle.addEventListener('click',()=>{const paused=document.body.classList.toggle('terminal-paused');toggle.textContent=paused?'Включить фон':'Пауза фона'})
-document.addEventListener('visibilitychange',()=>document.body.classList.toggle('terminal-hidden',document.hidden))
-document.body.classList.toggle('terminal-hidden',document.hidden)
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const blocks=[...document.querySelectorAll('.terminal-block')].map((element,index)=>({element,text:element.textContent,length:0,direction:1,wait:index*28}))
+let timer
+function updateTerminal(){
+  clearInterval(timer)
+  if(document.hidden||document.body.classList.contains('terminal-paused')||reducedMotion.matches)return
+  timer=setInterval(()=>{
+    for(const block of blocks){
+      if(block.wait>0){block.wait--;continue}
+      block.length=Math.max(0,Math.min(block.text.length,block.length+block.direction))
+      block.element.textContent=block.text.slice(0,block.length)
+      if(block.length===block.text.length){block.direction=-2;block.wait=40}
+      else if(block.length===0){block.direction=1;block.wait=20}
+    }
+  },90)
+}
+if(!reducedMotion.matches){for(const block of blocks)block.element.textContent='';updateTerminal()}
+toggle.addEventListener('click',()=>{const paused=document.body.classList.toggle('terminal-paused');toggle.textContent=paused?'Включить фон':'Пауза фона';updateTerminal()})
+document.addEventListener('visibilitychange',updateTerminal)
+reducedMotion.addEventListener('change',updateTerminal)
 </script>
 {{end}}
 </div></main>
