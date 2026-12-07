@@ -1,0 +1,27 @@
+package main
+
+const pageHTML = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Wake Club</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#f5f2e9;background:#101918}*{box-sizing:border-box}body{margin:0}main{max-width:980px;margin:auto;padding:32px 20px 70px}header{display:flex;justify-content:space-between;align-items:center;gap:16px}h1{font-size:clamp(2rem,7vw,4.2rem);line-height:1;letter-spacing:-.05em;margin:28px 0 10px}h2{font-size:1.35rem;margin:0 0 18px}.eyebrow{color:#95d5bb;text-transform:uppercase;letter-spacing:.14em;font-size:.75rem;font-weight:700}.lede{color:#bdcac4;max-width:580px}.badge{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #406452;border-radius:99px;background:#1a3028;text-transform:capitalize}.dot{width:9px;height:9px;border-radius:50%;background:#ffbf69}.ready .dot{background:#75e3a9}.gaming .dot{background:#f08d8d}.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;margin-top:35px}.card{background:#1b2826;border:1px solid #304541;border-radius:18px;padding:24px;min-width:0}.stats{display:flex;gap:24px;flex-wrap:wrap;color:#a6bbb1;margin:0 0 20px}.stats strong{color:#f5f2e9;font-size:1.4rem;display:block}table{width:100%;border-collapse:collapse;text-align:left}th{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:#9eb5a9;font-weight:600}th,td{padding:10px 6px;border-bottom:1px solid #334440}td:first-child{width:36px;color:#98ab9f}td:nth-child(2){font-weight:600}small{display:block;color:#a3b6ad;font-size:.78rem;font-weight:400}.avatar{font-size:1.5rem;margin-right:8px}label,legend{display:block;font-weight:600;margin:14px 0 7px}input[type=text],input[type=password]{width:100%;background:#10201c;border:1px solid #537166;color:#fff;border-radius:9px;padding:12px;font:inherit}input:focus-visible,button:focus-visible{outline:3px solid #a9edc8;outline-offset:3px}fieldset{border:0;margin:0;padding:0}.avatars{display:flex;flex-wrap:wrap;gap:7px}.avatars label{margin:0}.avatars input{position:absolute;opacity:0;width:1px;height:1px}.avatars span{display:grid;place-items:center;width:42px;height:42px;border:1px solid #527064;border-radius:10px;font-size:1.5rem;cursor:pointer}.avatars input:checked+span{background:#c9f3db;color:#10201c;border-color:#c9f3db}.avatars input:focus-visible+span{outline:3px solid #a9edc8;outline-offset:3px}button{border:0;border-radius:10px;background:#c9f3db;color:#10201c;padding:12px 18px;font:inherit;font-weight:750;cursor:pointer;margin-top:20px;min-height:44px}.note{font-size:.85rem;color:#adc0b5;margin-top:14px}.key{overflow-wrap:anywhere;padding:16px;border:1px dashed #a9edc8;border-radius:10px;background:#10201c;color:#c9f3db;font-family:ui-monospace,monospace}.endpoint{overflow-wrap:anywhere;color:#c9f3db}a{color:#c9f3db}@media(max-width:720px){.grid{grid-template-columns:1fr}header{align-items:flex-start}th:nth-child(4),td:nth-child(4){display:none}}
+</style>
+<main>
+<header><div class="eyebrow">A small shared machine</div>{{if .Key}}{{else}}<div class="badge {{.State}}"><span class="dot"></span>PC {{.State}}</div>{{end}}</header>
+{{if .Key}}
+<h1>You're in. Save this key.</h1>
+<p class="lede">This is your only copy. There is no login or recovery page. Keep it in your password manager and use it as your OpenCode API key.</p>
+<div class="card"><h2>Your personal API key</h2><p class="key">{{.Key}}</p><p>OpenAI base URL: <strong class="endpoint">{{.Endpoint}}</strong></p><p>Model: <code>qwen4-35b-a3b</code></p><a href="/">See the leaderboard</a></div>
+{{else}}
+<h1>Wake Club <span aria-hidden="true">⚡</span></h1>
+<p class="lede">One model. A little queue. A suspicious amount of tokens. The PC wakes when someone asks for a completion.</p>
+<div class="grid"><section class="card" aria-labelledby="board"><h2 id="board">Token leaderboard</h2><div class="stats"><div><strong>{{len .People}} / 10</strong>members</div><div><strong>{{.Queued}}</strong>waiting now</div></div>
+<table><thead><tr><th>Rank</th><th>Person</th><th>Tokens</th><th>Requests</th></tr></thead><tbody>
+{{range $i, $p := .People}}<tr><td>{{$i | rank}}</td><td><span class="avatar" aria-hidden="true">{{$p.Avatar}}</span>{{$p.Name}}<small>Biggest prompt: {{$p.BiggestPrompt}} · Cached: {{$p.CachedTokens}}</small></td><td>{{total $p}}</td><td>{{$p.Requests}}</td></tr>{{else}}<tr><td colspan="4">Nobody has spent a token yet.</td></tr>{{end}}
+</tbody></table><p class="note">Tokens and cached prompts come from SmallTide's reported usage. Only completed requests count.</p></section>
+<section class="card" aria-labelledby="join"><h2 id="join">Join the queue</h2><p class="note">Ask for the shared passcode, pick an avatar, then save the API key shown once.</p><form action="/register" method="post"><label for="name">Your name</label><input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="40" required><label for="password">Shared passcode</label><input id="password" name="password" type="password" autocomplete="current-password" required><fieldset><legend>Choose your avatar</legend><div class="avatars">{{range $i, $a := .Avatars}}<label><input type="radio" name="avatar" value="{{$a}}" {{if eq $i 0}}checked{{end}} required><span>{{$a}}</span></label>{{end}}</div></fieldset><button type="submit">Get my API key</button></form></section></div>
+{{end}}
+</main></html>`

@@ -1,0 +1,4 @@
+.env
+data/
+gateway
+__pycache__/

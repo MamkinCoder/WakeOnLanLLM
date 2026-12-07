@@ -1,0 +1,162 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func testGateway(t *testing.T, upstream *httptest.Server) *gateway {
+	t.Helper()
+	u, _ := url.Parse(upstream.URL)
+	key := "sk-wake-test"
+	h := sha256.Sum256([]byte(key))
+	return &gateway{db: database{People: []*person{{Name: "Ada", Avatar: "🦊", KeyHash: hex.EncodeToString(h[:])}}},
+		dataPath: filepath.Join(t.TempDir(), "db.json"), password: "a-long-shared-passcode", stateSecret: "another-long-secret",
+		upstream: u, client: upstream.Client(), probe: &http.Client{Timeout: time.Second}, slots: make(chan struct{}, 2),
+		failed: make(map[string][]time.Time)}
+}
+
+func TestRegistrationAndUsage(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" {
+			w.Write([]byte("ok"))
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		io.WriteString(w, "data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\ndata: {\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":4,\"prompt_tokens_details\":{\"cached_tokens\":5}}}\n\ndata: [DONE]\n\n")
+	}))
+	defer upstream.Close()
+	g := testGateway(t, upstream)
+	r := httptest.NewRequest("POST", "http://example.test/register", strings.NewReader("name=Grace&password=a-long-shared-passcode&avatar=%F0%9F%90%B8"))
+	r.Header.Set("Origin", "http://example.test")
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	g.register(w, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "sk-wake-") {
+		t.Fatalf("register: %d %s", w.Code, w.Body.String())
+	}
+	if len(g.db.People) != 2 {
+		t.Fatal("account missing")
+	}
+	if _, err := os.Stat(g.dataPath); err != nil {
+		t.Fatal(err)
+	}
+	r = httptest.NewRequest("POST", "http://example.test/v1/chat/completions", strings.NewReader(`{"model":"qwen4-35b-a3b","messages":[],"stream":true}`))
+	r.Header.Set("Authorization", "Bearer sk-wake-test")
+	w = httptest.NewRecorder()
+	g.proxy(w, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "data: [DONE]") {
+		t.Fatalf("proxy: %d %s", w.Code, w.Body.String())
+	}
+	p := g.db.People[0]
+	if p.Requests != 1 || p.PromptTokens != 12 || p.CompletionTokens != 4 || p.CachedTokens != 5 || p.BiggestPrompt != 12 {
+		t.Fatalf("stats: %+v", p)
+	}
+}
+
+func TestOnlyTwoActive(t *testing.T) {
+	var active, maxActive atomic.Int64
+	release := make(chan struct{})
+	started := make(chan struct{}, 3)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" {
+			w.Write([]byte("ok"))
+			return
+		}
+		n := active.Add(1)
+		for {
+			old := maxActive.Load()
+			if n <= old || maxActive.CompareAndSwap(old, n) {
+				break
+			}
+		}
+		started <- struct{}{}
+		<-release
+		active.Add(-1)
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"usage":{"prompt_tokens":1,"completion_tokens":1}}`)
+	}))
+	defer upstream.Close()
+	g := testGateway(t, upstream)
+	var wg sync.WaitGroup
+	for i := 0; i < 3; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r := httptest.NewRequest("POST", "http://example.test/v1/chat/completions", strings.NewReader(`{}`))
+			r.Header.Set("Authorization", "Bearer sk-wake-test")
+			g.proxy(httptest.NewRecorder(), r)
+		}()
+	}
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first request did not start")
+	}
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("second request did not start")
+	}
+	deadline := time.After(2 * time.Second)
+	for g.queued.Load() != 1 {
+		select {
+		case <-deadline:
+			t.Fatal("third request not queued")
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+	close(release)
+	wg.Wait()
+	if maxActive.Load() != 2 || g.queued.Load() != 0 || g.db.People[0].Requests != 3 {
+		t.Fatalf("active=%d queued=%d requests=%d", maxActive.Load(), g.queued.Load(), g.db.People[0].Requests)
+	}
+}
+
+func TestWakePacket(t *testing.T) {
+	listener, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	mac, _ := net.ParseMAC("02:11:22:33:44:55")
+	g := &gateway{mac: mac, broadcast: listener.LocalAddr().String()}
+	if err := g.wake(); err != nil {
+		t.Fatal(err)
+	}
+	if err := listener.SetReadDeadline(time.Now().Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	packet := make([]byte, 102)
+	n, _, err := listener.ReadFromUDP(packet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 102 {
+		t.Fatalf("packet size %d", n)
+	}
+	for i := 0; i < 6; i++ {
+		if packet[i] != 0xff {
+			t.Fatal("bad prefix")
+		}
+	}
+	for i := 0; i < 16; i++ {
+		for j := 0; j < 6; j++ {
+			if packet[6+i*6+j] != mac[j] {
+				t.Fatal("bad MAC repetition")
+			}
+		}
+	}
+}

@@ -1,0 +1,21 @@
+[Unit]
+Description=Wake Club gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=%i
+WorkingDirectory=/opt/wakeclub
+EnvironmentFile=/opt/wakeclub/.env
+ExecStart=/opt/wakeclub/gateway
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/wakeclub/data
+
+[Install]
+WantedBy=multi-user.target
