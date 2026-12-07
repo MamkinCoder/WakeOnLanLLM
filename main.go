@@ -104,6 +104,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /", g.home)
 	mux.Handle("GET /assets/fonts/", http.StripPrefix("/assets/fonts/", http.FileServer(http.Dir("assets/fonts"))))
+	mux.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/favicon.svg") })
 	mux.HandleFunc("POST /register", g.register)
 	mux.HandleFunc("POST /internal/state", g.setState)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
