@@ -15,6 +15,21 @@ const pageHTML = `<!doctype html>
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
 body{margin:0;min-width:320px;background:#e8eef2}
+.terminal-field{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;color:#526574;opacity:.24;font:500 .78rem/1.1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
+.terminal-line{position:absolute;display:block;white-space:pre;clip-path:inset(0 100% 0 0);animation:terminal-type 13s steps(24,end) infinite}
+@keyframes terminal-type{0%,6%{clip-path:inset(0 100% 0 0)}45%,58%{clip-path:inset(0 0 0 0)}94%,100%{clip-path:inset(0 100% 0 0)}}
+.terminal-line:nth-child(1){top:8%;left:3%;animation-duration:12s;animation-delay:-2s}
+.terminal-line:nth-child(2){top:17%;left:63%;animation-duration:16s;animation-delay:-9s}
+.terminal-line:nth-child(3){top:28%;left:22%;animation-duration:14s;animation-delay:-6s}
+.terminal-line:nth-child(4){top:38%;left:71%;animation-duration:18s;animation-delay:-13s}
+.terminal-line:nth-child(5){top:49%;left:5%;animation-duration:15s;animation-delay:-11s}
+.terminal-line:nth-child(6){top:59%;left:56%;animation-duration:13s;animation-delay:-4s}
+.terminal-line:nth-child(7){top:69%;left:16%;animation-duration:17s;animation-delay:-12s}
+.terminal-line:nth-child(8){top:78%;left:67%;animation-duration:14s;animation-delay:-8s}
+.terminal-line:nth-child(9){top:87%;left:3%;animation-duration:16s;animation-delay:-5s}
+.terminal-line:nth-child(10){top:93%;left:52%;animation-duration:12s;animation-delay:-10s}
+.terminal-paused .terminal-line,.terminal-hidden .terminal-line{animation-play-state:paused}
+.terminal-toggle{position:fixed;right:14px;bottom:14px;z-index:3;min-height:32px;padding:6px 10px;border:1px solid #b5c3cc;border-radius:8px;background:#eef2f4ed;color:#40586a;font:600 .72rem/1 ui-monospace,SFMono-Regular,Consolas,monospace;cursor:pointer;box-shadow:0 3px 12px #64778635}
 main{max-width:1220px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 72px}
 a{color:#075b97;text-underline-offset:3px}
 button,input{font:inherit}
@@ -106,8 +121,8 @@ legend{padding:0}
 .warning-tile p{margin:0;color:#6d452b;font-size:.9rem}
 .back{display:inline-block;margin-top:23px;font-weight:700}
 @media(max-width:850px){.hero,.work{grid-template-columns:1fr}.state-tile{min-height:210px}.key-layout{grid-template-columns:1fr}.metrics{margin-bottom:22px}.board-empty{min-height:0}.empty-state{min-height:210px}}
-@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{padding:5px 3px 18px}.top-meta{font-size:.77rem;max-width:110px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem;line-height:1.15}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}}
-@media(prefers-reduced-motion:reduce){.ready .signal{animation:none}.avatars span,.submit{transition:none}}
+@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{padding:5px 3px 18px}.top-meta{font-size:.77rem;max-width:110px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}.terminal-line:nth-child(2n){display:none}.terminal-field{opacity:.18}}
+@media(prefers-reduced-motion:reduce){.ready .signal{animation:none}.avatars span,.submit{transition:none}.terminal-field,.terminal-toggle{display:none}}
 </style>
 </head>
 <body>
@@ -119,6 +134,8 @@ legend{padding:0}
 <aside class="tile warning-tile"><strong>Не потеряй ключ.</strong><p>Входа в аккаунт и восстановления нет. Сохрани ключ в менеджере паролей, прежде чем закрыть страницу.</p></aside>
 </div>
 {{else}}
+<div class="terminal-field" aria-hidden="true"><span class="terminal-line">$ ./wake --when-needed</span><span class="terminal-line">&gt; test subject #0001</span><span class="terminal-line">$ cat /dev/curiosity</span><span class="terminal-line">&gt; the cake is in cache</span><span class="terminal-line">$ sudo summon qwen4</span><span class="terminal-line">&gt; queue: awaiting chaos</span><span class="terminal-line">$ grep answers /brain</span><span class="terminal-line">&gt; loading bad ideas...</span><span class="terminal-line">$ ping the-machine</span><span class="terminal-line">&gt; experiments never end</span></div>
+<button class="terminal-toggle" type="button">Пауза фона</button>
 <section class="hero" aria-label="Состояние станции">
 <div class="tile intro"><h1>Ебашь.<br><em>Узнаешь.</em></h1><p>Одна модель Qwen4 на всех. Вводи общий пароль, выбирай эмодзи и отправляй запросы. Когда настроим пробуждение по сети, маленький Pi сам поднимет выключенный ПК.</p></div>
 <div class="tile state-tile {{.State}}" role="status"><div class="state-heading">Состояние ПК / Сейчас</div><div class="signal" aria-hidden="true"></div><div><div class="state-name">{{if eq .State "ready"}}Готов{{else if eq .State "gaming"}}Играют{{else}}Выключен{{end}}</div><p class="state-note">{{if eq .State "ready"}}Модель принимает запросы.{{else if eq .State "gaming"}}Сейчас на ПК играют. Попробуй позже.{{else if .WakeConfigured}}ПК проснётся после следующего запроса.{{else}}Пробуждение по сети пока не настроено.{{end}}</p></div></div>
@@ -128,6 +145,12 @@ legend{padding:0}
 <section class="tile panel {{if not .People}}board-empty{{end}}" aria-labelledby="board"><div class="panel-head"><h2 id="board">Таблица лидеров</h2><span class="panel-index">Потрачено токенов</span></div>{{if .People}}<div class="table-scroll"><table><thead><tr><th>Место</th><th>Подопытный</th><th>Токены</th><th>Запросы</th></tr></thead><tbody>{{range $i, $p := .People}}<tr><td><span class="rank-number">{{$i | rank}}</span></td><td><div class="person"><span class="avatar" aria-hidden="true">{{$p.Avatar}}</span><span class="person-name">{{$p.Name}}<span class="substat">Самый большой промпт: {{$p.BiggestPrompt}} · Из кеша: {{$p.CachedTokens}}</span></span></div></td><td class="token-value">{{total $p}}</td><td>{{$p.Requests}}</td></tr>{{end}}</tbody></table></div>{{else}}<div class="empty-state"><div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div><p>Пока тут тихо. Первый подопытный сразу возглавит таблицу.</p></div>{{end}}<p class="footnote">Статистика обновляется после завершения запросов к SmallTide. Токены из кеша входят в общий счёт.</p></section>
 <section class="tile panel" aria-labelledby="join"><div class="panel-head"><h2 id="join">Заходи в камеру</h2><span class="panel-index">Регистрация</span></div><p class="form-intro">Общий пароль открывает регистрацию. Личный API-ключ покажем один раз после неё.</p><form action="/register" method="post"><div class="field"><label for="name">Твоё имя</label><input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="40" required></div><div class="field"><label for="password">Общий пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><fieldset><legend>Выбери аватар</legend><div class="avatars">{{range $i, $a := .Avatars}}<label><input type="radio" name="avatar" value="{{$a}}" {{if eq $i 0}}checked{{end}} required><span>{{$a}}</span></label>{{end}}</div></fieldset><button class="submit" type="submit">Получить API-ключ</button><p class="registration-note">Сохрани ключ. Куки, пароля от аккаунта и восстановления нет.</p></form></section>
 </div>
+<script>
+const toggle=document.querySelector('.terminal-toggle')
+toggle.addEventListener('click',()=>{const paused=document.body.classList.toggle('terminal-paused');toggle.textContent=paused?'Включить фон':'Пауза фона'})
+document.addEventListener('visibilitychange',()=>document.body.classList.toggle('terminal-hidden',document.hidden))
+document.body.classList.toggle('terminal-hidden',document.hidden)
+</script>
 {{end}}
 </div></main>
 </body>
