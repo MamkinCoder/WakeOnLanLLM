@@ -105,6 +105,7 @@ func main() {
 	mux.HandleFunc("GET /", g.home)
 	mux.Handle("GET /assets/fonts/", http.StripPrefix("/assets/fonts/", http.FileServer(http.Dir("assets/fonts"))))
 	mux.HandleFunc("GET /assets/terminal.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/terminal.js") })
+	mux.HandleFunc("GET /assets/scanlines.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/scanlines.png") })
 	mux.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/favicon.svg") })
 	mux.HandleFunc("POST /register", g.register)
 	mux.HandleFunc("POST /internal/state", g.setState)
@@ -588,7 +589,7 @@ var pageTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
 func page(w http.ResponseWriter, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	if err := pageTemplate.Execute(w, data); err != nil {
 		log.Printf("page: %v", err)
 	}

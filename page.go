@@ -15,7 +15,8 @@ const pageHTML = `<!doctype html>
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
 body{position:relative;margin:0;min-width:320px;background:#e8eef2}
-.terminal-field{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));overflow:hidden;pointer-events:none;color:#526574;opacity:.7;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
+body:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("/assets/scanlines.png") repeat;filter:brightness(.5);opacity:.28}
+.terminal-field{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));overflow:hidden;pointer-events:none;color:#526574;opacity:.7;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
 .terminal-block{width:min(var(--width),96%);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .terminal-block:nth-child(odd){justify-self:start;margin-left:clamp(0px,2vw,24px)}
 .terminal-block:nth-child(even){justify-self:end;margin-right:clamp(0px,2vw,24px)}
@@ -84,6 +85,7 @@ tbody tr:first-child .rank-number{background:#087bc5;color:#fff;box-shadow:0 3px
 .empty-art span{display:block;width:57px;height:57px;border-radius:14px;background:#d5eaf7;box-shadow:0 12px 18px #3a83b438,inset 0 2px 2px #fff}
 .empty-art span:nth-child(2){height:77px;background:#f6bf94;box-shadow:0 12px 18px #bb6b3840,inset 0 2px 2px #fff}
 .footnote{color:#536b7b;font-size:.79rem;line-height:1.55;margin:20px 0 0}
+.texture-credit{text-align:right;font-size:.68rem;color:#536b7b;margin:24px 0 0}
 .form-intro{color:#496273;margin:12px 0 23px;font-size:.94rem}
 .field{margin-bottom:17px}
 .field label,legend{display:block;font-family:"Roboto Condensed",sans-serif;font-size:1.07rem;font-weight:700;letter-spacing:.02em;margin-bottom:7px}
@@ -116,18 +118,18 @@ legend{padding:0}
 .warning-tile p{margin:0;color:#6d452b;font-size:.9rem}
 .back{display:inline-block;margin-top:23px;font-weight:700}
 @media(max-width:850px){.hero,.work{grid-template-columns:1fr}.state-tile{min-height:210px}.key-layout{grid-template-columns:1fr}.metrics{margin-bottom:22px}.board-empty{min-height:0}.empty-state{min-height:210px}}
-@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{padding:5px 3px 18px}.top-meta{font-size:.77rem;max-width:110px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}.terminal-field{grid-template-columns:1fr;grid-template-rows:repeat(18,minmax(0,1fr));opacity:.5}}
+@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{padding:5px 3px 18px}.top-meta{font-size:.77rem;max-width:110px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}.terminal-field{grid-template-columns:1fr;grid-template-rows:repeat(24,minmax(0,1fr));font-size:.68rem;line-height:1.25;opacity:.5}}
 @media(prefers-reduced-motion:reduce){.ready .signal{animation:none}.avatars span,.submit{transition:none}.terminal-field,.terminal-toggle{display:none}}
 </style>
 </head>
 <body>
 {{if not .Key}}
 <div class="terminal-field" aria-hidden="true">
-<p class="terminal-block" style="--width:42ch">$ cat /lab/notes/001
+<p class="terminal-block" style="--width:58ch">$ cat /lab/notes/001
 Подопытный сообщил, что у него «всего один маленький вопрос». Машина проснулась, изучила вопрос и тихо попросила ещё электричества. Эксперимент продолжается.</p>
 <p class="terminal-block" style="--width:38ch">$ tail -f /var/log/curiosity
 Заявка на гениальную идею принята. Идея поставлена в очередь за двумя другими гениальными идеями и одним вопросом про кота. Ожидание не считается научной неудачей.</p>
-<p class="terminal-block" style="--width:51ch">$ inspect /shared/brain
+<p class="terminal-block" style="--width:63ch">$ inspect /shared/brain
 Внутри обнаружены токены, немного кеша и следы ночного вдохновения. Сотрудникам запрещено кормить модель после полуночи. Модель утверждает, что это правило придумали сотрудники.</p>
 <p class="terminal-block" style="--width:34ch">$ ./find-answer --verbose
 Ответ пока не найден, зато обнаружены семь новых способов сформулировать вопрос. Один из них выглядит подозрительно умным. Система записала его на всякий случай.</p>
@@ -158,7 +160,7 @@ legend{padding:0}
 У него включён режим «занят».
 Мы оставили голосовое сообщение.
 Оно тоже попало в очередь.</p>
-<p class="terminal-block" style="--width:52ch">$ tail /var/log/gpu
+<p class="terminal-block" style="--width:68ch">$ tail /var/log/gpu
 Видеокарта просит личное пространство.
 Десять человек называют её «нашей».
 Она предпочитает «Ваше Высочество».
@@ -173,7 +175,7 @@ legend{padding:0}
 Мы записали это как открытие.
 Потом ошибка вернулась с друзьями.
 Теперь у них есть отдельный канал.</p>
-<p class="terminal-block" style="--width:31ch">$ cat /office/rules
+<p class="terminal-block" style="--width:26ch">$ cat /office/rules
 Не гладить горячий SSD.
 Не спорить с вентиляторами.
 Не называть таймаут «отдыхом».
@@ -198,6 +200,23 @@ legend{padding:0}
 Сначала он закончит одну мысль.
 Затем ещё одну маленькую.
 Спокойной ночи отменяется.</p>
+<p class="terminal-block" style="--width:16ch">$ ./fortune
+Утка права.
+Опять.</p>
+<p class="terminal-block" style="--width:72ch">$ cat /lab/quarterly-report
+Три месяца мы учили машину отвечать на вопросы, а она научилась считать, сколько раз мы спрашивали одно и то же. Отчёт засекречен, потому что цифра обидная.</p>
+<p class="terminal-block" style="--width:20ch">$ ./ask-pi
+Он всё слышал.
+Он всё помнит.
+Он очень мал.</p>
+<p class="terminal-block" style="--width:64ch">$ tail -f /var/log/ideas
+Идея пришла в четыре утра с пометкой «срочно». Утром выяснилось, что это рецепт бутерброда, но система уже выделила ей два гигабайта памяти.</p>
+<p class="terminal-block" style="--width:24ch">$ cat /lab/warning
+Не будите модель.
+Она сама проснётся.
+И спросит зачем.</p>
+<p class="terminal-block" style="--width:80ch">$ ./simulate --users=everyone
+Симуляция показала: когда все одновременно просят «быстро кое-что проверить», время становится философским понятием. Видеокарта попросила отпуск, а очередь — отдельную страницу в Википедии.</p>
 </div>
 {{end}}
 <main><div class="shell">
@@ -220,6 +239,7 @@ legend{padding:0}
 </div>
 <script src="/assets/terminal.js" defer></script>
 {{end}}
+<footer class="texture-credit">Текстура: <a href="https://www.transparenttextures.com/simple-horizontal-light.html">Fabricio / Subtle Patterns</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
 </div></main>
 </body>
 </html>`
