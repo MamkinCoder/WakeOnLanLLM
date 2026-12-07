@@ -6,8 +6,8 @@ const pageHTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#eef2f4">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<title>Wake Club — общая вычислительная станция</title>
+<link rel="icon" type="image/png" href="/assets/logo.png">
+<title>dovibecodilovka labs — общая вычислительная станция</title>
 <style>
 @font-face{font-family:"Roboto Condensed";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/roboto-condensed-cyrillic.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Roboto Condensed";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/roboto-condensed-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -15,8 +15,8 @@ const pageHTML = `<!doctype html>
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
 body{position:relative;margin:0;min-width:320px;background:#e8eef2}
-body::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("/assets/scanlines.png") repeat;filter:brightness(.5);opacity:.28}
-.terminal-field{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));overflow:hidden;pointer-events:none;color:#526574;opacity:.7;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
+body::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("/assets/scanlines.png") repeat;filter:brightness(.5);opacity:.08}
+.terminal-field{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));overflow:hidden;pointer-events:none;color:#81909b;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
 .terminal-block{width:min(var(--width),96%);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .terminal-block:nth-child(odd){justify-self:start;margin-left:clamp(0px,2vw,24px)}
 .terminal-block:nth-child(even){justify-self:end;margin-right:clamp(0px,2vw,24px)}
@@ -31,9 +31,8 @@ button,input{font:inherit}
 .shell{padding:clamp(8px,2vw,20px)}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:24px;border-bottom:1px solid #d5e0e7}
 .brand{display:flex;align-items:center;gap:12px;font-family:"Roboto Condensed",sans-serif;font-size:1.55rem;font-weight:700;letter-spacing:.025em;line-height:1}
-.brand-mark{display:grid;grid-template-columns:repeat(2,14px);gap:3px;transform:rotate(-18deg)}
-.brand-mark span{width:14px;height:14px;border-radius:4px;background:#087bc5;box-shadow:0 4px 11px #087bc56b}
-.brand-mark span:nth-child(2),.brand-mark span:nth-child(3){background:#ef7a2c;box-shadow:0 4px 11px #ef7a2c70}
+.brand-logo{width:42px;height:42px;object-fit:contain;flex:none}
+.brand-name{line-height:.9}
 .top-meta{font-family:"Roboto Condensed",sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.11em;text-transform:uppercase;color:#466275;text-align:right}
 .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.7fr);gap:20px;margin-top:22px}
 .tile{position:relative;background:#fff;border-radius:16px;box-shadow:0 13px 28px #869baa2b,0 3px 7px #758b9a1f;overflow:hidden}
@@ -117,7 +116,7 @@ legend{padding:0}
 .warning-tile p{margin:0;color:#6d452b;font-size:.9rem}
 .back{display:inline-block;margin-top:23px;font-weight:700}
 @media(max-width:850px){.hero,.work{grid-template-columns:1fr}.state-tile{min-height:210px}.key-layout{grid-template-columns:1fr}.metrics{margin-bottom:22px}.board-empty{min-height:0}.empty-state{min-height:210px}}
-@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{padding:5px 3px 18px}.top-meta{font-size:.77rem;max-width:110px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}.terminal-field{grid-template-columns:1fr;grid-template-rows:repeat(24,minmax(0,1fr));font-size:.68rem;line-height:1.25;opacity:.5}}
+@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{gap:8px;padding:5px 3px 18px}.brand{gap:8px;font-size:1.1rem}.brand-logo{width:34px;height:34px}.top-meta{font-size:.68rem;max-width:90px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}.terminal-field{grid-template-columns:1fr;grid-template-rows:repeat(24,minmax(0,1fr));font-size:.68rem;line-height:1.25;color:#9da9b3}}
 @media(prefers-reduced-motion:reduce){.ready .signal{animation:none}.avatars span,.submit{transition:none}.terminal-field,.terminal-toggle{display:none}}
 </style>
 </head>
@@ -219,7 +218,7 @@ legend{padding:0}
 </div>
 {{end}}
 <main><div class="shell">
-<header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>WAKE CLUB</div><div class="top-meta">Общая вычислительная станция<br>Qwen4 / SmallTide</div></header>
+<header class="topbar"><div class="brand"><img class="brand-logo" src="/assets/logo.png" alt="" width="42" height="42"><span class="brand-name">dovibecodilovka<br>labs</span></div><div class="top-meta">Общая вычислительная станция<br>Qwen4 / SmallTide</div></header>
 {{if .Key}}
 <div class="key-layout">
 <section class="tile key-panel"><h1>Подопытный <em>допущен.</em></h1><p>Твой личный API-ключ готов. Сохрани его сейчас: второй раз мы его не покажем.</p><div class="key-box">{{.Key}}</div><dl class="key-detail"><dt>Базовый URL OpenAI API</dt><dd class="endpoint">{{.Endpoint}}</dd><dt>Модель</dt><dd><code>qwen4-35b-a3b</code></dd></dl><a class="back" href="/">К таблице лидеров</a></section>
