@@ -28,6 +28,25 @@ func testGateway(t *testing.T, upstream *httptest.Server) *gateway {
 		failed: make(map[string][]time.Time)}
 }
 
+func TestTerminalScriptAllowed(t *testing.T) {
+	w := httptest.NewRecorder()
+	page(w, struct {
+		People         []person
+		Avatars        []string
+		State          string
+		Queued         int64
+		WakeConfigured bool
+		Key            string
+		Endpoint       string
+	}{Avatars: avatars, State: "off"})
+	if !strings.Contains(w.Header().Get("Content-Security-Policy"), "script-src 'self'") {
+		t.Fatal("terminal script blocked by content security policy")
+	}
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/terminal.js\" defer></script>") {
+		t.Fatal("terminal script missing from home page")
+	}
+}
+
 func TestRegistrationAndUsage(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/health" {

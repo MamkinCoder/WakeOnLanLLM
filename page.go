@@ -14,20 +14,20 @@ const pageHTML = `<!doctype html>
 :root{font:16px/1.48 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142332;background:#eef2f4;accent-color:#087bc5;scrollbar-color:#8498a7 #e2e8ec}
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
-body{margin:0;min-width:320px;background:#e8eef2}
-.terminal-field{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;color:#526574;opacity:.65;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
-.terminal-block{position:absolute;width:min(42ch,88%);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.terminal-block:nth-child(1){top:5%;left:3%}
-.terminal-block:nth-child(2){top:22%;right:3%}
-.terminal-block:nth-child(3){top:40%;left:10%}
-.terminal-block:nth-child(4){top:59%;right:8%}
-.terminal-block:nth-child(5){top:78%;left:4%}
+body{position:relative;margin:0;min-width:320px;background:#e8eef2}
+.terminal-field{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));overflow:hidden;pointer-events:none;color:#526574;opacity:.7;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
+.terminal-block{width:min(var(--width),96%);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.terminal-block:nth-child(odd){justify-self:start;margin-left:clamp(0px,2vw,24px)}
+.terminal-block:nth-child(even){justify-self:end;margin-right:clamp(0px,2vw,24px)}
+.terminal-block:nth-child(3n){justify-self:center;margin-inline:0}
+.terminal-block:nth-child(5n){justify-self:end;margin-right:8%}
+.terminal-block:nth-child(7n){justify-self:start;margin-left:12%}
 .terminal-toggle{position:fixed;right:14px;bottom:14px;z-index:3;min-height:32px;padding:6px 10px;border:1px solid #b5c3cc;border-radius:8px;background:#eef2f4ed;color:#40586a;font:600 .72rem/1 ui-monospace,SFMono-Regular,Consolas,monospace;cursor:pointer;box-shadow:0 3px 12px #64778635}
-main{max-width:1220px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 72px}
+main{position:relative;z-index:1;max-width:1220px;margin:0 auto;padding:24px clamp(16px,4vw,48px) 72px}
 a{color:#075b97;text-underline-offset:3px}
 button,input{font:inherit}
 :where(a,button,input):focus-visible{outline:3px solid #006cb4;outline-offset:3px}
-.shell{position:relative;isolation:isolate;padding:clamp(8px,2vw,20px)}
+.shell{padding:clamp(8px,2vw,20px)}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:24px;border-bottom:1px solid #d5e0e7}
 .brand{display:flex;align-items:center;gap:12px;font-family:"Roboto Condensed",sans-serif;font-size:1.55rem;font-weight:700;letter-spacing:.025em;line-height:1}
 .brand-mark{display:grid;grid-template-columns:repeat(2,14px);gap:3px;transform:rotate(-18deg)}
@@ -36,7 +36,7 @@ button,input{font:inherit}
 .top-meta{font-family:"Roboto Condensed",sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.11em;text-transform:uppercase;color:#466275;text-align:right}
 .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.7fr);gap:20px;margin-top:22px}
 .tile{position:relative;background:#fff;border-radius:16px;box-shadow:0 13px 28px #869baa2b,0 3px 7px #758b9a1f;overflow:hidden}
-.hero .intro,.metrics .tile,.work .tile{background:#ffffffc0}
+.hero .intro,.metrics .tile,.work .tile{background:#ffffffe0}
 .intro{padding:clamp(25px,4vw,48px);min-height:290px;display:flex;flex-direction:column;justify-content:center}
 h1,h2,h3,p{margin-top:0}
 h1,h2,h3,.metric-number,.state-name,.rank-number{font-family:"Roboto Condensed",sans-serif}
@@ -44,9 +44,9 @@ h1{font-size:clamp(3.35rem,8vw,6rem);font-weight:700;line-height:.91;letter-spac
 .intro h1{font-size:clamp(2.4rem,5.5vw,4.4rem);overflow-wrap:anywhere}
 h1 em{font-style:normal;color:#087bc5}
 .intro p{max-width:54ch;color:#466071;font-size:1.04rem;margin-bottom:0}
-.state-tile{background:#e8f4fcc0;padding:27px 28px;display:flex;flex-direction:column;justify-content:space-between;min-height:290px;isolation:isolate;container-type:inline-size}
+.state-tile{background:#e8f4fce0;padding:27px 28px;display:flex;flex-direction:column;justify-content:space-between;min-height:290px;isolation:isolate;container-type:inline-size}
 .state-tile:before{content:"";position:absolute;width:188px;height:188px;right:-48px;top:-50px;border-radius:38px;transform:rotate(22deg);background:#d4eaf8;box-shadow:0 16px 30px #227fb42d;z-index:-1}
-.state-tile.ready{background:#e5f3fcc0}.state-tile.gaming{background:#fff0e4c0}.state-tile.off{background:#edf1f3c0}
+.state-tile.ready{background:#e5f3fce0}.state-tile.gaming{background:#fff0e4e0}.state-tile.off{background:#edf1f3e0}
 .state-heading{font-family:"Roboto Condensed",sans-serif;letter-spacing:.12em;font-size:.92rem;font-weight:700;text-transform:uppercase;color:#385771}
 .signal{width:48px;height:48px;border-radius:14px;background:#087bc5;box-shadow:0 8px 17px #087bc56b;align-self:flex-end}
 .gaming .signal{background:#e97020;box-shadow:0 8px 17px #e970206b}.off .signal{background:#81909b;box-shadow:0 8px 17px #81909b38}
@@ -116,11 +116,90 @@ legend{padding:0}
 .warning-tile p{margin:0;color:#6d452b;font-size:.9rem}
 .back{display:inline-block;margin-top:23px;font-weight:700}
 @media(max-width:850px){.hero,.work{grid-template-columns:1fr}.state-tile{min-height:210px}.key-layout{grid-template-columns:1fr}.metrics{margin-bottom:22px}.board-empty{min-height:0}.empty-state{min-height:210px}}
-@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{padding:5px 3px 18px}.top-meta{font-size:.77rem;max-width:110px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}.terminal-field{opacity:.45}.terminal-block:nth-child(n){left:5%;right:auto;width:90%}}
+@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{padding:5px 3px 18px}.top-meta{font-size:.77rem;max-width:110px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}.avatars span{min-height:43px;font-size:1.35rem}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px;font-size:1.35rem}.rank-number{width:28px;height:28px}.terminal-field{grid-template-columns:1fr;grid-template-rows:repeat(18,minmax(0,1fr));opacity:.5}}
 @media(prefers-reduced-motion:reduce){.ready .signal{animation:none}.avatars span,.submit{transition:none}.terminal-field,.terminal-toggle{display:none}}
 </style>
 </head>
 <body>
+{{if not .Key}}
+<div class="terminal-field" aria-hidden="true">
+<p class="terminal-block" style="--width:42ch">$ cat /lab/notes/001
+Подопытный сообщил, что у него «всего один маленький вопрос». Машина проснулась, изучила вопрос и тихо попросила ещё электричества. Эксперимент продолжается.</p>
+<p class="terminal-block" style="--width:38ch">$ tail -f /var/log/curiosity
+Заявка на гениальную идею принята. Идея поставлена в очередь за двумя другими гениальными идеями и одним вопросом про кота. Ожидание не считается научной неудачей.</p>
+<p class="terminal-block" style="--width:51ch">$ inspect /shared/brain
+Внутри обнаружены токены, немного кеша и следы ночного вдохновения. Сотрудникам запрещено кормить модель после полуночи. Модель утверждает, что это правило придумали сотрудники.</p>
+<p class="terminal-block" style="--width:34ch">$ ./find-answer --verbose
+Ответ пока не найден, зато обнаружены семь новых способов сформулировать вопрос. Один из них выглядит подозрительно умным. Система записала его на всякий случай.</p>
+<p class="terminal-block" style="--width:46ch">$ cat /experiments/tomorrow.txt
+Завтра мы снова проверим, сколько людей могут одновременно спорить с одной видеокартой. Видеокарта уже знает результат, но отказывается делиться им без API-ключа.</p>
+<p class="terminal-block" style="--width:36ch">$ inspect /lab/coffee
+Кофе помечен как зависимость.
+Без него сервер отвечает вздохами.
+Третья чашка повысила уверенность.
+Четвёртую забрал отдел этики.</p>
+<p class="terminal-block" style="--width:49ch">$ watch /jobs/queue
+Очередь обещала быть короткой.
+Потом попросили перевести роман.
+Ожидание получило свой аватар.
+Теперь оно лидирует по токенам.</p>
+<p class="terminal-block" style="--width:32ch">$ cat /lab/ethics.txt
+Модель не ругается на вопросы.
+Она сохраняет их для мемуаров.
+Первый том уже почти готов.
+Редактор просит больше экшена.</p>
+<p class="terminal-block" style="--width:44ch">$ ./check-hypothesis
+Гипотеза выглядела убедительно.
+Затем пришёл первый пользователь.
+Гипотеза попросила отпуск.
+Пользователь открыл второй чат.</p>
+<p class="terminal-block" style="--width:39ch">$ ping common-sense
+Здравый смысл отвечает редко.
+У него включён режим «занят».
+Мы оставили голосовое сообщение.
+Оно тоже попало в очередь.</p>
+<p class="terminal-block" style="--width:52ch">$ tail /var/log/gpu
+Видеокарта просит личное пространство.
+Десять человек называют её «нашей».
+Она предпочитает «Ваше Высочество».
+Заявка передана в отдел кадров.</p>
+<p class="terminal-block" style="--width:35ch">$ cat /science/results
+Эксперимент признан успешным.
+Что именно проверяли — секрет.
+Протокол унесла утка.
+Утка отрицает свою причастность.</p>
+<p class="terminal-block" style="--width:47ch">$ ./debug --confidence=maximum
+Ошибка исчезла после перезапуска.
+Мы записали это как открытие.
+Потом ошибка вернулась с друзьями.
+Теперь у них есть отдельный канал.</p>
+<p class="terminal-block" style="--width:31ch">$ cat /office/rules
+Не гладить горячий SSD.
+Не спорить с вентиляторами.
+Не называть таймаут «отдыхом».
+Коту можно всё, но он не наш.</p>
+<p class="terminal-block" style="--width:45ch">$ grep -r genius /prompts
+Найдено сорок гениальных промптов.
+Тридцать девять написаны ночью.
+Сороковой просит их удалить.
+Мы пока не решили, кому верить.</p>
+<p class="terminal-block" style="--width:37ch">$ ./measure-chaos
+Хаос измерен в попугаях.
+Один попугай равен двум багам.
+Метрика прошла код-ревью.
+Попугаи подали апелляцию.</p>
+<p class="terminal-block" style="--width:50ch">$ cat /lab/incident-042
+Подопытный нажал «попробовать ещё».
+Система восприняла это как вызов.
+Часы показывали три ночи.
+В соседней комнате аплодировал Pi.</p>
+<p class="terminal-block" style="--width:33ch">$ shutdown --maybe
+ПК пообещал лечь спать.
+Сначала он закончит одну мысль.
+Затем ещё одну маленькую.
+Спокойной ночи отменяется.</p>
+</div>
+{{end}}
 <main><div class="shell">
 <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>WAKE CLUB</div><div class="top-meta">Общая вычислительная станция<br>Qwen4 / SmallTide</div></header>
 {{if .Key}}
@@ -129,18 +208,6 @@ legend{padding:0}
 <aside class="tile warning-tile"><strong>Не потеряй ключ.</strong><p>Входа в аккаунт и восстановления нет. Сохрани ключ в менеджере паролей, прежде чем закрыть страницу.</p></aside>
 </div>
 {{else}}
-<div class="terminal-field" aria-hidden="true">
-<p class="terminal-block">$ cat /lab/notes/001
-Подопытный сообщил, что у него «всего один маленький вопрос». Машина проснулась, изучила вопрос и тихо попросила ещё электричества. Эксперимент продолжается.</p>
-<p class="terminal-block">$ tail -f /var/log/curiosity
-Заявка на гениальную идею принята. Идея поставлена в очередь за двумя другими гениальными идеями и одним вопросом про кота. Ожидание не считается научной неудачей.</p>
-<p class="terminal-block">$ inspect /shared/brain
-Внутри обнаружены токены, немного кеша и следы ночного вдохновения. Сотрудникам запрещено кормить модель после полуночи. Модель утверждает, что это правило придумали сотрудники.</p>
-<p class="terminal-block">$ ./find-answer --verbose
-Ответ пока не найден, зато обнаружены семь новых способов сформулировать вопрос. Один из них выглядит подозрительно умным. Система записала его на всякий случай.</p>
-<p class="terminal-block">$ cat /experiments/tomorrow.txt
-Завтра мы снова проверим, сколько людей могут одновременно спорить с одной видеокартой. Видеокарта уже знает результат, но отказывается делиться им без API-ключа.</p>
-</div>
 <button class="terminal-toggle" type="button">Пауза фона</button>
 <section class="hero" aria-label="Состояние станции">
 <div class="tile intro"><h1>P2P 67 SaaS<br><em>Я вайбкодер-...</em></h1><p>Одна модель Qwen4 на всех. Вводи общий пароль, выбирай эмодзи и отправляй запросы. Когда настроим пробуждение по сети, маленький Pi сам поднимет выключенный ПК.</p></div>
@@ -151,29 +218,7 @@ legend{padding:0}
 <section class="tile panel {{if not .People}}board-empty{{end}}" aria-labelledby="board"><div class="panel-head"><h2 id="board">Таблица лидеров</h2><span class="panel-index">Потрачено токенов</span></div>{{if .People}}<div class="table-scroll"><table><thead><tr><th>Место</th><th>Подопытный</th><th>Токены</th><th>Запросы</th></tr></thead><tbody>{{range $i, $p := .People}}<tr><td><span class="rank-number">{{$i | rank}}</span></td><td><div class="person"><span class="avatar" aria-hidden="true">{{$p.Avatar}}</span><span class="person-name">{{$p.Name}}<span class="substat">Самый большой промпт: {{$p.BiggestPrompt}} · Из кеша: {{$p.CachedTokens}}</span></span></div></td><td class="token-value">{{total $p}}</td><td>{{$p.Requests}}</td></tr>{{end}}</tbody></table></div>{{else}}<div class="empty-state"><div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div><p>Пока тут тихо. Первый подопытный сразу возглавит таблицу.</p></div>{{end}}<p class="footnote">Статистика обновляется после завершения запросов к SmallTide. Токены из кеша входят в общий счёт.</p></section>
 <section class="tile panel" aria-labelledby="join"><div class="panel-head"><h2 id="join">Заходи в камеру</h2><span class="panel-index">Регистрация</span></div><p class="form-intro">Общий пароль открывает регистрацию. Личный API-ключ покажем один раз после неё.</p><form action="/register" method="post"><div class="field"><label for="name">Твоё имя</label><input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="40" required></div><div class="field"><label for="password">Общий пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><fieldset><legend>Выбери аватар</legend><div class="avatars">{{range $i, $a := .Avatars}}<label><input type="radio" name="avatar" value="{{$a}}" {{if eq $i 0}}checked{{end}} required><span>{{$a}}</span></label>{{end}}</div></fieldset><button class="submit" type="submit">Получить API-ключ</button><p class="registration-note">Сохрани ключ. Куки, пароля от аккаунта и восстановления нет.</p></form></section>
 </div>
-<script>
-const toggle=document.querySelector('.terminal-toggle')
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const blocks=[...document.querySelectorAll('.terminal-block')].map((element,index)=>({element,text:element.textContent,length:0,direction:1,wait:index*28}))
-let timer
-function updateTerminal(){
-  clearInterval(timer)
-  if(document.hidden||document.body.classList.contains('terminal-paused')||reducedMotion.matches)return
-  timer=setInterval(()=>{
-    for(const block of blocks){
-      if(block.wait>0){block.wait--;continue}
-      block.length=Math.max(0,Math.min(block.text.length,block.length+block.direction))
-      block.element.textContent=block.text.slice(0,block.length)
-      if(block.length===block.text.length){block.direction=-2;block.wait=40}
-      else if(block.length===0){block.direction=1;block.wait=20}
-    }
-  },90)
-}
-if(!reducedMotion.matches){for(const block of blocks)block.element.textContent='';updateTerminal()}
-toggle.addEventListener('click',()=>{const paused=document.body.classList.toggle('terminal-paused');toggle.textContent=paused?'Включить фон':'Пауза фона';updateTerminal()})
-document.addEventListener('visibilitychange',updateTerminal)
-reducedMotion.addEventListener('change',updateTerminal)
-</script>
+<script src="/assets/terminal.js" defer></script>
 {{end}}
 </div></main>
 </body>
