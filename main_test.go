@@ -50,6 +50,25 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	}
 }
 
+func TestAvatarArtworkAndLegacyAccounts(t *testing.T) {
+	if avatarIndex("av24") != 23 || avatarIndex("🐸") != 1 {
+		t.Fatal("avatar mapping changed")
+	}
+	w := httptest.NewRecorder()
+	page(w, struct {
+		People         []person
+		Avatars        []string
+		State          string
+		Queued         int64
+		WakeConfigured bool
+		Key            string
+		Endpoint       string
+	}{People: []person{{Name: "Ada", Avatar: "🐸"}}, Avatars: avatars, State: "off"})
+	if !strings.Contains(w.Body.String(), `avatar avatar-art avatar-sprite-1`) || !strings.Contains(w.Body.String(), `aria-label="Монитор"`) || strings.Contains(w.Body.String(), `>🐸</span>`) {
+		t.Fatal("avatar art missing or legacy emoji shown")
+	}
+}
+
 func TestRegistrationAndUsage(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/health" {
@@ -61,7 +80,7 @@ func TestRegistrationAndUsage(t *testing.T) {
 	}))
 	defer upstream.Close()
 	g := testGateway(t, upstream)
-	r := httptest.NewRequest("POST", "http://example.test/register", strings.NewReader("name=Grace&password=a-long-shared-passcode&avatar=%F0%9F%90%B8"))
+	r := httptest.NewRequest("POST", "http://example.test/register", strings.NewReader("name=Grace&password=a-long-shared-passcode&avatar=av02"))
 	r.Header.Set("Origin", "http://example.test")
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
@@ -93,7 +112,7 @@ func TestRegistrationBeyondTen(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		g.db.People = append(g.db.People, &person{Name: string(rune('A' + i))})
 	}
-	r := httptest.NewRequest("POST", "http://example.test/register", strings.NewReader("name=Grace&password=a-long-shared-passcode&avatar=%F0%9F%90%B8"))
+	r := httptest.NewRequest("POST", "http://example.test/register", strings.NewReader("name=Grace&password=a-long-shared-passcode&avatar=av02"))
 	r.Header.Set("Origin", "http://example.test")
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()

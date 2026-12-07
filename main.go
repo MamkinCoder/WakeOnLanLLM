@@ -26,7 +26,23 @@ import (
 	"time"
 )
 
-var avatars = []string{"🦊", "🐸", "🦆", "🦝", "🐙", "🦄", "🦖", "🐧", "🦉", "🦔", "🐢", "🦀"}
+var avatars = []string{"av01", "av02", "av03", "av04", "av05", "av06", "av07", "av08", "av09", "av10", "av11", "av12", "av13", "av14", "av15", "av16", "av17", "av18", "av19", "av20", "av21", "av22", "av23", "av24"}
+var legacyAvatars = []string{"🦊", "🐸", "🦆", "🦝", "🐙", "🦄", "🦖", "🐧", "🦉", "🦔", "🐢", "🦀"}
+var avatarNames = []string{"Глаз", "Медведь", "Ракета", "Кодер", "Кофе", "Планета", "Мозг", "Куб", "Кот", "Паук", "Медведь в очках", "Учёный", "Лампочка", "Колба", "Слои", "Терминал", "Шестерня", "Облако", "Портал", "База данных", "Чип", "Бесконечность", "Сеть", "Монитор"}
+
+func avatarIndex(value string) int {
+	for i, avatar := range avatars {
+		if avatar == value {
+			return i
+		}
+	}
+	for i, avatar := range legacyAvatars {
+		if avatar == value {
+			return i
+		}
+	}
+	return 0
+}
 
 type person struct {
 	Name             string    `json:"name"`
@@ -107,6 +123,7 @@ func main() {
 	mux.HandleFunc("GET /assets/terminal.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/terminal.js") })
 	mux.HandleFunc("GET /assets/scanlines.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/scanlines.png") })
 	mux.HandleFunc("GET /assets/logo.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/logo.png") })
+	mux.HandleFunc("GET /assets/avatars.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/avatars.png") })
 	mux.HandleFunc("POST /register", g.register)
 	mux.HandleFunc("POST /internal/state", g.setState)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
@@ -582,8 +599,10 @@ func (g *gateway) recordUsage(p *person, u usage) {
 }
 
 var pageTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
-	"rank":  func(i int) int { return i + 1 },
-	"total": func(p person) int64 { return p.PromptTokens + p.CompletionTokens },
+	"rank":        func(i int) int { return i + 1 },
+	"total":       func(p person) int64 { return p.PromptTokens + p.CompletionTokens },
+	"avatarIndex": avatarIndex,
+	"avatarName":  func(i int) string { return avatarNames[i] },
 }).Parse(pageHTML))
 
 func page(w http.ResponseWriter, data any) {
