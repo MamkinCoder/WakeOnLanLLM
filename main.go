@@ -175,15 +175,16 @@ func (g *gateway) home(w http.ResponseWriter, r *http.Request) {
 	})
 	status := g.pcState(r.Context())
 	d := struct {
-		People   []person
-		Avatars  []string
-		State    string
-		Queued   int64
-		Key      string
-		Error    string
-		Endpoint string
+		People         []person
+		Avatars        []string
+		State          string
+		Queued         int64
+		WakeConfigured bool
+		Key            string
+		Error          string
+		Endpoint       string
 	}{
-		People: people, Avatars: avatars, State: status, Queued: g.queued.Load(), Endpoint: endpoint(r),
+		People: people, Avatars: avatars, State: status, Queued: g.queued.Load(), WakeConfigured: len(g.mac) == 6, Endpoint: endpoint(r),
 	}
 	page(w, d)
 }
