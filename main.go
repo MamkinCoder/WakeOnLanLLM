@@ -44,6 +44,10 @@ func avatarIndex(value string) int {
 	return 0
 }
 
+func avatarPath(value string) string {
+	return "/assets/avatars/" + avatars[avatarIndex(value)] + ".png"
+}
+
 type person struct {
 	Name             string    `json:"name"`
 	Avatar           string    `json:"avatar"`
@@ -122,7 +126,7 @@ func main() {
 	mux.Handle("GET /assets/fonts/", http.StripPrefix("/assets/fonts/", http.FileServer(http.Dir("assets/fonts"))))
 	mux.HandleFunc("GET /assets/terminal.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/terminal.js") })
 	mux.HandleFunc("GET /assets/logo.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/logo.png") })
-	mux.HandleFunc("GET /assets/avatars.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/avatars.png") })
+	mux.Handle("GET /assets/avatars/", http.StripPrefix("/assets/avatars/", http.FileServer(http.Dir("assets/avatars"))))
 	mux.HandleFunc("POST /register", g.register)
 	mux.HandleFunc("POST /internal/state", g.setState)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
@@ -598,10 +602,10 @@ func (g *gateway) recordUsage(p *person, u usage) {
 }
 
 var pageTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
-	"rank":        func(i int) int { return i + 1 },
-	"total":       func(p person) int64 { return p.PromptTokens + p.CompletionTokens },
-	"avatarIndex": avatarIndex,
-	"avatarName":  func(i int) string { return avatarNames[i] },
+	"rank":       func(i int) int { return i + 1 },
+	"total":      func(p person) int64 { return p.PromptTokens + p.CompletionTokens },
+	"avatarPath": avatarPath,
+	"avatarName": func(i int) string { return avatarNames[i] },
 }).Parse(pageHTML))
 
 func page(w http.ResponseWriter, data any) {

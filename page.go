@@ -14,8 +14,8 @@ const pageHTML = `<!doctype html>
 :root{font:16px/1.48 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142332;background:#eef2f4;accent-color:#087bc5;scrollbar-color:#8498a7 #e2e8ec}
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
-body{position:relative;margin:0;min-width:320px;background:#e8eef2}
-body::before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,#fff 0 1px,#8196a4 1px 2px),repeating-linear-gradient(90deg,#1599d52b 0 1px,#ec79252b 1px 2px);background-blend-mode:overlay;mix-blend-mode:multiply;animation:scanline-flicker .1s linear infinite alternate}
+body{position:relative;isolation:isolate;margin:0;min-width:320px;background:#e8eef2}
+body::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(0deg,#fff 0 1px,#8196a4 1px 2px),repeating-linear-gradient(90deg,#1599d52b 0 1px,#ec79252b 1px 2px);background-blend-mode:overlay;mix-blend-mode:multiply;animation:scanline-flicker .1s linear infinite alternate}
 @keyframes scanline-flicker{from{opacity:.42}to{opacity:.46}}
 body.terminal-paused::before,body.key-page::before{animation:none;opacity:.44}
 .terminal-field{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));overflow:hidden;pointer-events:none;color:#81909b;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
@@ -38,7 +38,7 @@ button,input{font:inherit}
 .top-meta{font-family:"Roboto Condensed",sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.11em;text-transform:uppercase;color:#466275;text-align:right}
 .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.7fr);gap:20px;margin-top:22px}
 .tile{position:relative;background:#fff;border-radius:16px;box-shadow:0 13px 28px #869baa2b,0 3px 7px #758b9a1f;overflow:hidden}
-.hero .intro,.metrics .tile,.work .tile{background:#ffffffe0}
+.hero .intro,.metrics .tile,.work .tile{background:#fff}
 .intro{padding:clamp(25px,4vw,48px);min-height:290px;display:flex;flex-direction:column;justify-content:center}
 h1,h2,h3,p{margin-top:0}
 h1,h2,h3,.metric-number,.state-name,.rank-number{font-family:"Roboto Condensed",sans-serif}
@@ -46,9 +46,9 @@ h1{font-size:clamp(3.35rem,8vw,6rem);font-weight:700;line-height:.91;letter-spac
 .intro h1{font-size:clamp(2.4rem,5.5vw,4.4rem);overflow-wrap:anywhere}
 h1 em{font-style:normal;color:#087bc5}
 .intro p{max-width:54ch;color:#466071;font-size:1.04rem;margin-bottom:0}
-.state-tile{background:#e8f4fce0;padding:27px 28px;display:flex;flex-direction:column;justify-content:space-between;min-height:290px;isolation:isolate;container-type:inline-size}
+.state-tile{background:#e8f4fc;padding:27px 28px;display:flex;flex-direction:column;justify-content:space-between;min-height:290px;isolation:isolate;container-type:inline-size}
 .state-tile:before{content:"";position:absolute;width:188px;height:188px;right:-48px;top:-50px;border-radius:38px;transform:rotate(22deg);background:#d4eaf8;box-shadow:0 16px 30px #227fb42d;z-index:-1}
-.state-tile.ready{background:#e5f3fce0}.state-tile.gaming{background:#fff0e4e0}.state-tile.off{background:#edf1f3e0}
+.state-tile.ready{background:#e5f3fc}.state-tile.gaming{background:#fff0e4}.state-tile.off{background:#edf1f3}
 .state-heading{font-family:"Roboto Condensed",sans-serif;letter-spacing:.12em;font-size:.92rem;font-weight:700;text-transform:uppercase;color:#385771}
 .signal{width:48px;height:48px;border-radius:14px;background:#087bc5;box-shadow:0 8px 17px #087bc56b;align-self:flex-end}
 .gaming .signal{background:#e97020;box-shadow:0 8px 17px #e970206b}.off .signal{background:#81909b;box-shadow:0 8px 17px #81909b38}
@@ -76,32 +76,7 @@ tbody tr:first-child{background:#e7f4fc}
 tbody tr:first-child .rank-number{background:#087bc5;color:#fff;box-shadow:0 3px 12px #087bc55a}
 .person{display:flex;align-items:center;gap:11px;font-weight:700;min-width:0}
 .person-name{overflow-wrap:anywhere}
-.avatar{flex:none;width:42px;height:42px;border-radius:11px;box-shadow:inset 0 1px 3px #8ca4b51f}
-.avatar-art{display:block;background-color:#f4f7f9;background-image:url("/assets/avatars.png");background-repeat:no-repeat;background-size:600% 400%}
-.avatar-sprite-0{background-position:0% 0%}
-.avatar-sprite-1{background-position:20% 0%}
-.avatar-sprite-2{background-position:40% 0%}
-.avatar-sprite-3{background-position:60% 0%}
-.avatar-sprite-4{background-position:80% 0%}
-.avatar-sprite-5{background-position:100% 0%}
-.avatar-sprite-6{background-position:0% 33.333333%}
-.avatar-sprite-7{background-position:20% 33.333333%}
-.avatar-sprite-8{background-position:40% 33.333333%}
-.avatar-sprite-9{background-position:60% 33.333333%}
-.avatar-sprite-10{background-position:80% 33.333333%}
-.avatar-sprite-11{background-position:100% 33.333333%}
-.avatar-sprite-12{background-position:0% 66.666667%}
-.avatar-sprite-13{background-position:20% 66.666667%}
-.avatar-sprite-14{background-position:40% 66.666667%}
-.avatar-sprite-15{background-position:60% 66.666667%}
-.avatar-sprite-16{background-position:80% 66.666667%}
-.avatar-sprite-17{background-position:100% 66.666667%}
-.avatar-sprite-18{background-position:0% 100%}
-.avatar-sprite-19{background-position:20% 100%}
-.avatar-sprite-20{background-position:40% 100%}
-.avatar-sprite-21{background-position:60% 100%}
-.avatar-sprite-22{background-position:80% 100%}
-.avatar-sprite-23{background-position:100% 100%}
+.avatar{display:block;flex:none;width:42px;height:42px;object-fit:contain;background:#f4f7f9;border-radius:11px}
 .substat{display:block;color:#546d7d;font-size:.78rem;font-weight:450;margin-top:2px}
 .token-value{font-family:"Roboto Condensed",sans-serif;font-size:1.55rem;font-weight:700;color:#0b639e}
 .board-empty{min-height:690px;display:flex;flex-direction:column}
@@ -121,7 +96,8 @@ legend{padding:0}
 .avatars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .avatars label{position:relative;cursor:pointer}
 .avatars input{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
-.avatars span{width:100%;aspect-ratio:1;border-radius:10px;background-color:#f3f7f9;box-shadow:inset 0 1px 4px #8397a827;transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.avatars span{display:block;width:100%;aspect-ratio:1;border-radius:10px;background-color:#f3f7f9;box-shadow:inset 0 1px 4px #8397a827;transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.avatars img{display:block;width:100%;height:100%;object-fit:contain}
 .avatars label:hover span{background-color:#e2f2fc;transform:translateY(-2px)}
 .avatars input:checked+span{background-color:#d9effc;box-shadow:inset 0 0 0 2px #087bc5,0 5px 12px #087bc52b}
 .avatars input:focus-visible+span{outline:3px solid #006cb4;outline-offset:3px}
@@ -259,8 +235,8 @@ legend{padding:0}
 </section>
 <div class="metrics" aria-label="Нагрузка на станцию"><div class="tile metric"><span class="metric-number">{{len .People}}</span><span class="metric-label">подопытных</span></div><div class="tile metric"><span class="metric-number">{{.Queued}}</span><span class="metric-label">ждут в очереди</span></div><div class="tile metric"><span class="metric-number">02</span><span class="metric-label">запроса одновременно</span></div></div>
 <div class="work">
-<section class="tile panel {{if not .People}}board-empty{{end}}" aria-labelledby="board"><div class="panel-head"><h2 id="board">Таблица лидеров</h2><span class="panel-index">Потрачено токенов</span></div>{{if .People}}<div class="table-scroll"><table><thead><tr><th>Место</th><th>Подопытный</th><th>Токены</th><th>Запросы</th></tr></thead><tbody>{{range $i, $p := .People}}<tr><td><span class="rank-number">{{$i | rank}}</span></td><td><div class="person"><span class="avatar avatar-art avatar-sprite-{{$p.Avatar | avatarIndex}}" aria-hidden="true"></span><span class="person-name">{{$p.Name}}<span class="substat">Самый большой промпт: {{$p.BiggestPrompt}} · Из кеша: {{$p.CachedTokens}}</span></span></div></td><td class="token-value">{{total $p}}</td><td>{{$p.Requests}}</td></tr>{{end}}</tbody></table></div>{{else}}<div class="empty-state"><div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div><p>Пока тут тихо. Первый подопытный сразу возглавит таблицу.</p></div>{{end}}<p class="footnote">Статистика обновляется после завершения запросов к SmallTide. Токены из кеша входят в общий счёт.</p></section>
-<section class="tile panel" aria-labelledby="join"><div class="panel-head"><h2 id="join">Заходи в камеру</h2><span class="panel-index">Регистрация</span></div><p class="form-intro">Общий пароль открывает регистрацию. Личный API-ключ покажем один раз после неё.</p><form action="/register" method="post"><div class="field"><label for="name">Твоё имя</label><input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="40" required></div><div class="field"><label for="password">Общий пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><fieldset><legend>Выбери аватар</legend><div class="avatars">{{range $i, $a := .Avatars}}<label><input type="radio" name="avatar" value="{{$a}}" aria-label="{{avatarName $i}}" {{if eq $i 0}}checked{{end}} required><span class="avatar-art avatar-sprite-{{$i}}" aria-hidden="true"></span></label>{{end}}</div></fieldset><button class="submit" type="submit">Получить API-ключ</button><p class="registration-note">Сохрани ключ. Куки, пароля от аккаунта и восстановления нет.</p></form></section>
+<section class="tile panel {{if not .People}}board-empty{{end}}" aria-labelledby="board"><div class="panel-head"><h2 id="board">Таблица лидеров</h2><span class="panel-index">Потрачено токенов</span></div>{{if .People}}<div class="table-scroll"><table><thead><tr><th>Место</th><th>Подопытный</th><th>Токены</th><th>Запросы</th></tr></thead><tbody>{{range $i, $p := .People}}<tr><td><span class="rank-number">{{$i | rank}}</span></td><td><div class="person"><img class="avatar" src="{{avatarPath $p.Avatar}}" alt="" width="42" height="42" decoding="async"><span class="person-name">{{$p.Name}}<span class="substat">Самый большой промпт: {{$p.BiggestPrompt}} · Из кеша: {{$p.CachedTokens}}</span></span></div></td><td class="token-value">{{total $p}}</td><td>{{$p.Requests}}</td></tr>{{end}}</tbody></table></div>{{else}}<div class="empty-state"><div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div><p>Пока тут тихо. Первый подопытный сразу возглавит таблицу.</p></div>{{end}}<p class="footnote">Статистика обновляется после завершения запросов к SmallTide. Токены из кеша входят в общий счёт.</p></section>
+<section class="tile panel" aria-labelledby="join"><div class="panel-head"><h2 id="join">Заходи в камеру</h2><span class="panel-index">Регистрация</span></div><p class="form-intro">Общий пароль открывает регистрацию. Личный API-ключ покажем один раз после неё.</p><form action="/register" method="post"><div class="field"><label for="name">Твоё имя</label><input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="40" required></div><div class="field"><label for="password">Общий пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><fieldset><legend>Выбери аватар</legend><div class="avatars">{{range $i, $a := .Avatars}}<label><input type="radio" name="avatar" value="{{$a}}" aria-label="{{avatarName $i}}" {{if eq $i 0}}checked{{end}} required><span aria-hidden="true"><img src="/assets/avatars/{{$a}}.png" alt="" width="72" height="72" decoding="async"></span></label>{{end}}</div></fieldset><button class="submit" type="submit">Получить API-ключ</button><p class="registration-note">Сохрани ключ. Куки, пароля от аккаунта и восстановления нет.</p></form></section>
 </div>
 <script src="/assets/terminal.js" defer></script>
 {{end}}

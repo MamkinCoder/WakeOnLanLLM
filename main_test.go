@@ -64,7 +64,7 @@ func TestAvatarArtworkAndLegacyAccounts(t *testing.T) {
 		Key            string
 		Endpoint       string
 	}{People: []person{{Name: "Ada", Avatar: "🐸"}}, Avatars: avatars, State: "off"})
-	if !strings.Contains(w.Body.String(), `avatar avatar-art avatar-sprite-1`) || !strings.Contains(w.Body.String(), `aria-label="Монитор"`) || strings.Contains(w.Body.String(), `>🐸</span>`) {
+	if !strings.Contains(w.Body.String(), `src="/assets/avatars/av02.png"`) || !strings.Contains(w.Body.String(), `src="/assets/avatars/av24.png"`) || !strings.Contains(w.Body.String(), `aria-label="Монитор"`) || strings.Contains(w.Body.String(), `>🐸</span>`) {
 		t.Fatal("avatar art missing or legacy emoji shown")
 	}
 }
