@@ -100,6 +100,7 @@ func main() {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /", g.home)
+	mux.Handle("GET /assets/fonts/", http.StripPrefix("/assets/fonts/", http.FileServer(http.Dir("assets/fonts"))))
 	mux.HandleFunc("POST /register", g.register)
 	mux.HandleFunc("POST /internal/state", g.setState)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
@@ -241,11 +242,6 @@ func (g *gateway) register(w http.ResponseWriter, r *http.Request) {
 	key := "sk-wake-" + hex.EncodeToString(keyBytes)
 	hash := sha256.Sum256([]byte(key))
 	g.mu.Lock()
-	if len(g.db.People) >= 10 {
-		g.mu.Unlock()
-		http.Error(w, "all 10 spots are taken", 409)
-		return
-	}
 	for _, p := range g.db.People {
 		if strings.EqualFold(p.Name, name) {
 			g.mu.Unlock()
@@ -583,7 +579,7 @@ var pageTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
 func page(w http.ResponseWriter, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	if err := pageTemplate.Execute(w, data); err != nil {
 		log.Printf("page: %v", err)
 	}

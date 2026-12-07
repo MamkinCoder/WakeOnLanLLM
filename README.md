@@ -1,6 +1,6 @@
 # Wake Club
 
-Raspberry Pi gateway for one shared SmallTide Qwen4 model. Ten people can register with one shared passcode. Each gets a personal OpenAI API key shown once. The public page shows a token leaderboard and the PC state. Requests queue at the gateway; at most two reach SmallTide at once. A request to an off PC sends wake-on-LAN and waits up to four minutes for SmallTide.
+Raspberry Pi gateway for one shared SmallTide Qwen4 model. People register with one shared passcode. Each gets a personal OpenAI API key shown once. The public page shows a token leaderboard and the PC state. Requests queue at the gateway; at most two reach SmallTide at once. A request to an off PC sends wake-on-LAN and waits up to four minutes for SmallTide.
 
 The gateway keeps only account names, avatar choices, hashed API keys, and usage totals. It does not store prompts or responses. A lost key requires manual account reset from the Pi data file; there is no login or recovery flow.
 

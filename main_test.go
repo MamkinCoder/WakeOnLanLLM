@@ -66,6 +66,21 @@ func TestRegistrationAndUsage(t *testing.T) {
 	}
 }
 
+func TestRegistrationBeyondTen(t *testing.T) {
+	g := &gateway{dataPath: filepath.Join(t.TempDir(), "db.json"), password: "a-long-shared-passcode", failed: make(map[string][]time.Time)}
+	for i := 0; i < 10; i++ {
+		g.db.People = append(g.db.People, &person{Name: string(rune('A' + i))})
+	}
+	r := httptest.NewRequest("POST", "http://example.test/register", strings.NewReader("name=Grace&password=a-long-shared-passcode&avatar=%F0%9F%90%B8"))
+	r.Header.Set("Origin", "http://example.test")
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	g.register(w, r)
+	if w.Code != 200 || len(g.db.People) != 11 {
+		t.Fatalf("register beyond ten: status=%d people=%d", w.Code, len(g.db.People))
+	}
+}
+
 func TestOnlyTwoActive(t *testing.T) {
 	var active, maxActive atomic.Int64
 	release := make(chan struct{})
