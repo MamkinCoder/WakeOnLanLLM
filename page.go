@@ -1,15 +1,15 @@
 package main
 
 const pageHTML = `<!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#eef2f4">
-<title>Wake Club — Shared Compute Facility</title>
+<title>Wake Club — общая вычислительная станция</title>
 <style>
-@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:400;font-display:swap;src:url("/assets/fonts/barlow-condensed-400-latin.woff2") format("woff2")}
-@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:700;font-display:swap;src:url("/assets/fonts/barlow-condensed-700-latin.woff2") format("woff2")}
+@font-face{font-family:"Roboto Condensed";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/roboto-condensed-cyrillic.woff2") format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Roboto Condensed";font-style:normal;font-weight:400 700;font-display:swap;src:url("/assets/fonts/roboto-condensed-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{font:16px/1.48 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142332;background:#eef2f4;accent-color:#087bc5;scrollbar-color:#8498a7 #e2e8ec}
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
@@ -20,23 +20,23 @@ button,input{font:inherit}
 :where(a,button,input):focus-visible{outline:3px solid #006cb4;outline-offset:3px}
 .shell{padding:clamp(8px,2vw,20px)}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:24px;border-bottom:1px solid #d5e0e7}
-.brand{display:flex;align-items:center;gap:12px;font-family:"Barlow Condensed",sans-serif;font-size:1.55rem;font-weight:700;letter-spacing:.025em;line-height:1}
+.brand{display:flex;align-items:center;gap:12px;font-family:"Roboto Condensed",sans-serif;font-size:1.55rem;font-weight:700;letter-spacing:.025em;line-height:1}
 .brand-mark{display:grid;grid-template-columns:repeat(2,14px);gap:3px;transform:rotate(-18deg)}
 .brand-mark span{width:14px;height:14px;border-radius:4px;background:#087bc5;box-shadow:0 4px 11px #087bc56b}
 .brand-mark span:nth-child(2),.brand-mark span:nth-child(3){background:#ef7a2c;box-shadow:0 4px 11px #ef7a2c70}
-.top-meta{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.11em;text-transform:uppercase;color:#466275;text-align:right}
+.top-meta{font-family:"Roboto Condensed",sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.11em;text-transform:uppercase;color:#466275;text-align:right}
 .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.7fr);gap:20px;margin-top:22px}
 .tile{position:relative;background:#fff;border-radius:16px;box-shadow:0 13px 28px #869baa2b,0 3px 7px #758b9a1f;overflow:hidden}
 .intro{padding:clamp(25px,4vw,48px);min-height:290px;display:flex;flex-direction:column;justify-content:center}
 h1,h2,h3,p{margin-top:0}
-h1,h2,h3,.metric-number,.state-name,.rank-number{font-family:"Barlow Condensed",sans-serif}
+h1,h2,h3,.metric-number,.state-name,.rank-number{font-family:"Roboto Condensed",sans-serif}
 h1{font-size:clamp(3.35rem,8vw,6rem);font-weight:700;line-height:.91;letter-spacing:-.025em;margin-bottom:20px;max-width:680px;text-wrap:balance}
 h1 em{font-style:normal;color:#087bc5}
 .intro p{max-width:54ch;color:#466071;font-size:1.04rem;margin-bottom:0}
 .state-tile{background:#e8f4fc;padding:27px 28px;display:flex;flex-direction:column;justify-content:space-between;min-height:290px;isolation:isolate}
 .state-tile:before{content:"";position:absolute;width:188px;height:188px;right:-48px;top:-50px;border-radius:38px;transform:rotate(22deg);background:#d4eaf8;box-shadow:0 16px 30px #227fb42d;z-index:-1}
 .state-tile.ready{background:#e5f3fc}.state-tile.gaming{background:#fff0e4}.state-tile.off{background:#edf1f3}
-.state-heading{font-family:"Barlow Condensed",sans-serif;letter-spacing:.12em;font-size:.92rem;font-weight:700;text-transform:uppercase;color:#385771}
+.state-heading{font-family:"Roboto Condensed",sans-serif;letter-spacing:.12em;font-size:.92rem;font-weight:700;text-transform:uppercase;color:#385771}
 .signal{width:48px;height:48px;border-radius:14px;background:#087bc5;box-shadow:0 8px 17px #087bc56b;align-self:flex-end}
 .gaming .signal{background:#e97020;box-shadow:0 8px 17px #e970206b}.off .signal{background:#81909b;box-shadow:0 8px 17px #81909b38}
 .ready .signal{animation:signal 3.2s ease-in-out infinite}
@@ -52,10 +52,10 @@ h1 em{font-style:normal;color:#087bc5}
 .panel{padding:clamp(20px,3vw,32px)}
 .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:17px}
 h2{font-size:clamp(2rem,4vw,2.7rem);font-weight:700;line-height:1.02;letter-spacing:-.01em;margin:0}
-.panel-index{font-family:"Barlow Condensed",sans-serif;font-size:.94rem;font-weight:700;letter-spacing:.1em;color:#557183;text-transform:uppercase}
+.panel-index{font-family:"Roboto Condensed",sans-serif;font-size:.94rem;font-weight:700;letter-spacing:.1em;color:#557183;text-transform:uppercase}
 .table-scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:520px;text-align:left;font-variant-numeric:tabular-nums}
-th{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.1em;font-size:.85rem;color:#537085;font-weight:700;padding:10px 8px;border-bottom:2px solid #c8dce8}
+th{font-family:"Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.1em;font-size:.85rem;color:#537085;font-weight:700;padding:10px 8px;border-bottom:2px solid #c8dce8}
 td{padding:13px 8px;border-bottom:1px solid #dfe8ed;vertical-align:middle}
 th:nth-child(3),th:nth-child(4),td:nth-child(3),td:nth-child(4){text-align:right}
 tbody tr:first-child{background:#e7f4fc}
@@ -65,7 +65,7 @@ tbody tr:first-child .rank-number{background:#087bc5;color:#fff;box-shadow:0 3px
 .person-name{overflow-wrap:anywhere}
 .avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;background:#f4f7f9;border-radius:11px;font-size:1.6rem;box-shadow:inset 0 1px 3px #8ca4b51f}
 .substat{display:block;color:#546d7d;font-size:.78rem;font-weight:450;margin-top:2px}
-.token-value{font-family:"Barlow Condensed",sans-serif;font-size:1.55rem;font-weight:700;color:#0b639e}
+.token-value{font-family:"Roboto Condensed",sans-serif;font-size:1.55rem;font-weight:700;color:#0b639e}
 .board-empty{min-height:690px;display:flex;flex-direction:column}
 .empty-state{flex:1;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;color:#506879}
 .empty-state p{max-width:29ch;margin:0}
@@ -75,7 +75,7 @@ tbody tr:first-child .rank-number{background:#087bc5;color:#fff;box-shadow:0 3px
 .footnote{color:#536b7b;font-size:.79rem;line-height:1.55;margin:20px 0 0}
 .form-intro{color:#496273;margin:12px 0 23px;font-size:.94rem}
 .field{margin-bottom:17px}
-.field label,legend{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.07rem;font-weight:700;letter-spacing:.02em;margin-bottom:7px}
+.field label,legend{display:block;font-family:"Roboto Condensed",sans-serif;font-size:1.07rem;font-weight:700;letter-spacing:.02em;margin-bottom:7px}
 input[type=text],input[type=password]{width:100%;min-height:50px;border:1.5px solid #8da7b7;border-radius:10px;background:#f5f9fb;color:#142332;padding:11px 13px;font-size:1rem}
 input[type=text]:user-invalid,input[type=password]:user-invalid{border-color:#bd481f}
 fieldset{border:0;padding:0;margin:22px 0 0;min-width:0}
@@ -87,7 +87,7 @@ legend{padding:0}
 .avatars label:hover span{background:#e2f2fc;transform:translateY(-2px)}
 .avatars input:checked+span{background:#d9effc;box-shadow:inset 0 0 0 2px #087bc5,0 5px 12px #087bc52b}
 .avatars input:focus-visible+span{outline:3px solid #006cb4;outline-offset:3px}
-.submit{display:block;width:100%;min-height:54px;margin-top:24px;border:0;border-radius:11px;background:#ed7728;color:#18212a;font-family:"Barlow Condensed",sans-serif;font-size:1.36rem;font-weight:700;letter-spacing:.025em;cursor:pointer;box-shadow:0 8px 18px #e9702040;transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
+.submit{display:block;width:100%;min-height:54px;margin-top:24px;border:0;border-radius:11px;background:#ed7728;color:#18212a;font-family:"Roboto Condensed",sans-serif;font-size:1.36rem;font-weight:700;letter-spacing:.025em;cursor:pointer;box-shadow:0 8px 18px #e9702040;transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
 .submit:hover{background:#ff9044;transform:translateY(-2px);box-shadow:0 12px 24px #e9702052}
 .submit:active{transform:translateY(0)}
 .registration-note{color:#5d7180;font-size:.8rem;margin:15px 0 0}
@@ -98,10 +98,10 @@ legend{padding:0}
 .key-box{padding:18px;border-radius:11px;background:#e8f4fc;box-shadow:inset 0 0 0 2px #087bc5;color:#073d62;font:600 .94rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;user-select:all}
 .endpoint{overflow-wrap:anywhere;font-weight:700;color:#075b97}
 .key-detail{margin:23px 0 0}
-.key-detail dt{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:1.1rem}
+.key-detail dt{font-family:"Roboto Condensed",sans-serif;font-weight:700;font-size:1.1rem}
 .key-detail dd{margin:2px 0 15px}
 .warning-tile{background:#fff0e4;padding:26px;align-self:start}
-.warning-tile strong{display:block;font-family:"Barlow Condensed",sans-serif;font-size:2rem;line-height:1.05;margin-bottom:12px}
+.warning-tile strong{display:block;font-family:"Roboto Condensed",sans-serif;font-size:2rem;line-height:1.05;margin-bottom:12px}
 .warning-tile p{margin:0;color:#6d452b;font-size:.9rem}
 .back{display:inline-block;margin-top:23px;font-weight:700}
 @media(max-width:850px){.hero,.work{grid-template-columns:1fr}.state-tile{min-height:210px}.state-name{font-size:4.7rem}.key-layout{grid-template-columns:1fr}.metrics{margin-bottom:22px}.board-empty{min-height:0}.empty-state{min-height:210px}}
@@ -111,21 +111,21 @@ legend{padding:0}
 </head>
 <body>
 <main><div class="shell">
-<header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>WAKE CLUB</div><div class="top-meta">Shared compute facility<br>Qwen4 / SmallTide</div></header>
+<header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>WAKE CLUB</div><div class="top-meta">Общая вычислительная станция<br>Qwen4 / SmallTide</div></header>
 {{if .Key}}
 <div class="key-layout">
-<section class="tile key-panel"><h1>Test subject <em>approved.</em></h1><p>Your personal OpenAI key is ready. Save it now; this page is its only copy.</p><div class="key-box">{{.Key}}</div><dl class="key-detail"><dt>OpenAI base URL</dt><dd class="endpoint">{{.Endpoint}}</dd><dt>Model</dt><dd><code>qwen4-35b-a3b</code></dd></dl><a class="back" href="/">Return to the leaderboard</a></section>
-<aside class="tile warning-tile"><strong>Do not lose this number.</strong><p>There is no login and no recovery page. Save the key in your password manager before leaving.</p></aside>
+<section class="tile key-panel"><h1>Подопытный <em>допущен.</em></h1><p>Твой личный API-ключ готов. Сохрани его сейчас: второй раз мы его не покажем.</p><div class="key-box">{{.Key}}</div><dl class="key-detail"><dt>Базовый URL OpenAI API</dt><dd class="endpoint">{{.Endpoint}}</dd><dt>Модель</dt><dd><code>qwen4-35b-a3b</code></dd></dl><a class="back" href="/">К таблице лидеров</a></section>
+<aside class="tile warning-tile"><strong>Не потеряй ключ.</strong><p>Входа в аккаунт и восстановления нет. Сохрани ключ в менеджере паролей, прежде чем закрыть страницу.</p></aside>
 </div>
 {{else}}
-<section class="hero" aria-label="Facility overview">
-<div class="tile intro"><h1>One machine.<br><em>Many minds.</em><br>Infinite tests.</h1><p>A shared Qwen4 model for the crew. Bring your passcode, claim an emoji, and let the little Pi wake the big PC when it is needed.</p></div>
-<div class="tile state-tile {{.State}}" role="status"><div class="state-heading">Machine state / Live</div><div class="signal" aria-hidden="true"></div><div><div class="state-name">{{.State}}</div><p class="state-note">{{if eq .State "ready"}}Model is accepting requests.{{else if eq .State "gaming"}}The PC is in gaming mode. Try later.{{else if .WakeConfigured}}The PC will wake for the next request.{{else}}Wake-on-LAN setup is pending.{{end}}</p></div></div>
+<section class="hero" aria-label="Состояние станции">
+<div class="tile intro"><h1>Ебашь.<br><em>Узнаешь.</em></h1><p>Одна модель Qwen4 на всех. Вводи общий пароль, выбирай эмодзи и отправляй запросы. Когда настроим пробуждение по сети, маленький Pi сам поднимет выключенный ПК.</p></div>
+<div class="tile state-tile {{.State}}" role="status"><div class="state-heading">Состояние ПК / Сейчас</div><div class="signal" aria-hidden="true"></div><div><div class="state-name">{{if eq .State "ready"}}Готов{{else if eq .State "gaming"}}Играют{{else}}Выключен{{end}}</div><p class="state-note">{{if eq .State "ready"}}Модель принимает запросы.{{else if eq .State "gaming"}}Сейчас на ПК играют. Попробуй позже.{{else if .WakeConfigured}}ПК проснётся после следующего запроса.{{else}}Пробуждение по сети пока не настроено.{{end}}</p></div></div>
 </section>
-<div class="metrics" aria-label="Facility capacity"><div class="tile metric"><span class="metric-number">{{len .People}}</span><span class="metric-label">test subjects</span></div><div class="tile metric"><span class="metric-number">{{.Queued}}</span><span class="metric-label">waiting now</span></div><div class="tile metric"><span class="metric-number">02</span><span class="metric-label">parallel lanes</span></div></div>
+<div class="metrics" aria-label="Нагрузка на станцию"><div class="tile metric"><span class="metric-number">{{len .People}}</span><span class="metric-label">подопытных</span></div><div class="tile metric"><span class="metric-number">{{.Queued}}</span><span class="metric-label">ждут в очереди</span></div><div class="tile metric"><span class="metric-number">02</span><span class="metric-label">запроса одновременно</span></div></div>
 <div class="work">
-<section class="tile panel {{if not .People}}board-empty{{end}}" aria-labelledby="board"><div class="panel-head"><h2 id="board">The leaderboard</h2><span class="panel-index">Tokens spent</span></div>{{if .People}}<div class="table-scroll"><table><thead><tr><th>Rank</th><th>Test subject</th><th>Tokens</th><th>Requests</th></tr></thead><tbody>{{range $i, $p := .People}}<tr><td><span class="rank-number">{{$i | rank}}</span></td><td><div class="person"><span class="avatar" aria-hidden="true">{{$p.Avatar}}</span><span class="person-name">{{$p.Name}}<span class="substat">Biggest prompt {{$p.BiggestPrompt}} · Cached {{$p.CachedTokens}}</span></span></div></td><td class="token-value">{{total $p}}</td><td>{{$p.Requests}}</td></tr>{{end}}</tbody></table></div>{{else}}<div class="empty-state"><div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div><p>The chamber is quiet. First test subject gets the top spot.</p></div>{{end}}<p class="footnote">Counts come from completed SmallTide requests. Cached tokens are included in each person’s total.</p></section>
-<section class="tile panel" aria-labelledby="join"><div class="panel-head"><h2 id="join">Enter the chamber</h2><span class="panel-index">Registration</span></div><p class="form-intro">One shared passcode gets you an account. Your API key appears once, after registration.</p><form action="/register" method="post"><div class="field"><label for="name">Your name</label><input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="40" required></div><div class="field"><label for="password">Shared passcode</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><fieldset><legend>Pick a test subject</legend><div class="avatars">{{range $i, $a := .Avatars}}<label><input type="radio" name="avatar" value="{{$a}}" {{if eq $i 0}}checked{{end}} required><span>{{$a}}</span></label>{{end}}</div></fieldset><button class="submit" type="submit">Generate my API key</button><p class="registration-note">Keep your key somewhere safe. No cookies, no account password, no recovery.</p></form></section>
+<section class="tile panel {{if not .People}}board-empty{{end}}" aria-labelledby="board"><div class="panel-head"><h2 id="board">Таблица лидеров</h2><span class="panel-index">Потрачено токенов</span></div>{{if .People}}<div class="table-scroll"><table><thead><tr><th>Место</th><th>Подопытный</th><th>Токены</th><th>Запросы</th></tr></thead><tbody>{{range $i, $p := .People}}<tr><td><span class="rank-number">{{$i | rank}}</span></td><td><div class="person"><span class="avatar" aria-hidden="true">{{$p.Avatar}}</span><span class="person-name">{{$p.Name}}<span class="substat">Самый большой промпт: {{$p.BiggestPrompt}} · Из кеша: {{$p.CachedTokens}}</span></span></div></td><td class="token-value">{{total $p}}</td><td>{{$p.Requests}}</td></tr>{{end}}</tbody></table></div>{{else}}<div class="empty-state"><div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div><p>Пока тут тихо. Первый подопытный сразу возглавит таблицу.</p></div>{{end}}<p class="footnote">Статистика обновляется после завершения запросов к SmallTide. Токены из кеша входят в общий счёт.</p></section>
+<section class="tile panel" aria-labelledby="join"><div class="panel-head"><h2 id="join">Заходи в камеру</h2><span class="panel-index">Регистрация</span></div><p class="form-intro">Общий пароль открывает регистрацию. Личный API-ключ покажем один раз после неё.</p><form action="/register" method="post"><div class="field"><label for="name">Твоё имя</label><input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="40" required></div><div class="field"><label for="password">Общий пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><fieldset><legend>Выбери аватар</legend><div class="avatars">{{range $i, $a := .Avatars}}<label><input type="radio" name="avatar" value="{{$a}}" {{if eq $i 0}}checked{{end}} required><span>{{$a}}</span></label>{{end}}</div></fieldset><button class="submit" type="submit">Получить API-ключ</button><p class="registration-note">Сохрани ключ. Куки, пароля от аккаунта и восстановления нет.</p></form></section>
 </div>
 {{end}}
 </div></main>

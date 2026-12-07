@@ -200,7 +200,7 @@ func endpoint(r *http.Request) string {
 func (g *gateway) register(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if !sameOrigin(r) {
-		http.Error(w, "origin rejected", http.StatusForbidden)
+		http.Error(w, "Нельзя отправить форму с другого сайта", http.StatusForbidden)
 		return
 	}
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -208,22 +208,22 @@ func (g *gateway) register(w http.ResponseWriter, r *http.Request) {
 		ip = forwarded.String()
 	}
 	if g.tooManyFailures(ip) {
-		http.Error(w, "try again later", http.StatusTooManyRequests)
+		http.Error(w, "Слишком много попыток. Попробуй позже", http.StatusTooManyRequests)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 2048)
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "invalid form", 400)
+		http.Error(w, "Ошибка формы. Проверь поля и попробуй снова", 400)
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(r.FormValue("password")), []byte(g.password)) != 1 {
 		g.recordFailure(ip)
-		http.Error(w, "incorrect passcode", 403)
+		http.Error(w, "Неверный общий пароль", 403)
 		return
 	}
 	name := strings.TrimSpace(r.FormValue("name"))
 	if len(name) < 2 || len(name) > 40 || strings.ContainsAny(name, "\n\r\t") {
-		http.Error(w, "name must be 2–40 characters", 400)
+		http.Error(w, "Имя должно содержать от 2 до 40 символов", 400)
 		return
 	}
 	avatar := r.FormValue("avatar")
@@ -235,12 +235,12 @@ func (g *gateway) register(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !validAvatar {
-		http.Error(w, "choose an avatar", 400)
+		http.Error(w, "Выбери аватар", 400)
 		return
 	}
 	keyBytes := make([]byte, 32)
 	if _, err := rand.Read(keyBytes); err != nil {
-		http.Error(w, "key generation failed", 500)
+		http.Error(w, "Не удалось создать ключ. Попробуй снова", 500)
 		return
 	}
 	key := "sk-wake-" + hex.EncodeToString(keyBytes)
@@ -249,7 +249,7 @@ func (g *gateway) register(w http.ResponseWriter, r *http.Request) {
 	for _, p := range g.db.People {
 		if strings.EqualFold(p.Name, name) {
 			g.mu.Unlock()
-			http.Error(w, "name already taken", 409)
+			http.Error(w, "Это имя уже занято. Выбери другое", 409)
 			return
 		}
 	}
@@ -259,7 +259,7 @@ func (g *gateway) register(w http.ResponseWriter, r *http.Request) {
 		g.db.People = g.db.People[:len(g.db.People)-1]
 		g.mu.Unlock()
 		log.Print(err)
-		http.Error(w, "could not save account", 500)
+		http.Error(w, "Не удалось сохранить аккаунт. Попробуй снова", 500)
 		return
 	}
 	g.mu.Unlock()
