@@ -15,7 +15,7 @@ const pageHTML = `<!doctype html>
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
 body{position:relative;margin:0;min-width:320px;background:#e8eef2}
-body:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("/assets/scanlines.png") repeat;filter:brightness(.5);opacity:.28}
+body::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:repeating-linear-gradient(#ffffff52 0 1px,transparent 1px 4px)}
 .terminal-field{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));overflow:hidden;pointer-events:none;color:#526574;opacity:.7;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
 .terminal-block{width:min(var(--width),96%);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .terminal-block:nth-child(odd){justify-self:start;margin-left:clamp(0px,2vw,24px)}
@@ -85,7 +85,6 @@ tbody tr:first-child .rank-number{background:#087bc5;color:#fff;box-shadow:0 3px
 .empty-art span{display:block;width:57px;height:57px;border-radius:14px;background:#d5eaf7;box-shadow:0 12px 18px #3a83b438,inset 0 2px 2px #fff}
 .empty-art span:nth-child(2){height:77px;background:#f6bf94;box-shadow:0 12px 18px #bb6b3840,inset 0 2px 2px #fff}
 .footnote{color:#536b7b;font-size:.79rem;line-height:1.55;margin:20px 0 0}
-.texture-credit{text-align:right;font-size:.68rem;color:#536b7b;margin:24px 0 0}
 .form-intro{color:#496273;margin:12px 0 23px;font-size:.94rem}
 .field{margin-bottom:17px}
 .field label,legend{display:block;font-family:"Roboto Condensed",sans-serif;font-size:1.07rem;font-weight:700;letter-spacing:.02em;margin-bottom:7px}
@@ -239,7 +238,6 @@ legend{padding:0}
 </div>
 <script src="/assets/terminal.js" defer></script>
 {{end}}
-<footer class="texture-credit">Текстура: <a href="https://www.transparenttextures.com/simple-horizontal-light.html">Fabricio / Subtle Patterns</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
 </div></main>
 </body>
 </html>`

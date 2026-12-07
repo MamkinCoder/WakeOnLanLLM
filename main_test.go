@@ -42,9 +42,6 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Header().Get("Content-Security-Policy"), "script-src 'self'") {
 		t.Fatal("terminal script blocked by content security policy")
 	}
-	if !strings.Contains(w.Header().Get("Content-Security-Policy"), "img-src 'self'") {
-		t.Fatal("scanline texture blocked by content security policy")
-	}
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/terminal.js\" defer></script>") {
 		t.Fatal("terminal script missing from home page")
 	}
