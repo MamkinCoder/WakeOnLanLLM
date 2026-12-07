@@ -175,3 +175,9 @@ func TestWakePacket(t *testing.T) {
 		}
 	}
 }
+
+func TestWakeWithoutMAC(t *testing.T) {
+	if err := (&gateway{}).wake(); err == nil || err.Error() != "wake-on-LAN is not configured" {
+		t.Fatalf("wake without MAC: %v", err)
+	}
+}

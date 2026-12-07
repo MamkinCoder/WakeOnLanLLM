@@ -80,9 +80,12 @@ func main() {
 	if err != nil || upstream.Host == "" || upstream.Scheme != "http" || len(password) < 16 || len(secret) < 16 {
 		log.Fatal("set SMALLTIDE_URL (http), REGISTRATION_PASSWORD and STATE_SECRET (at least 16 characters each)")
 	}
-	mac, err := net.ParseMAC(os.Getenv("PC_MAC"))
-	if err != nil || len(mac) != 6 {
-		log.Fatal("set PC_MAC to the PC Ethernet adapter MAC")
+	var mac net.HardwareAddr
+	if value := os.Getenv("PC_MAC"); value != "" {
+		mac, err = net.ParseMAC(value)
+		if err != nil || len(mac) != 6 {
+			log.Fatal("PC_MAC must be the PC Ethernet adapter MAC")
+		}
 	}
 	dataPath := os.Getenv("DATA_PATH")
 	if dataPath == "" {
@@ -381,6 +384,9 @@ func (g *gateway) pcState(ctx context.Context) string {
 }
 
 func (g *gateway) wake() error {
+	if len(g.mac) != 6 {
+		return errors.New("wake-on-LAN is not configured")
+	}
 	g.wakeMu.Lock()
 	defer g.wakeMu.Unlock()
 	if time.Since(g.lastWake) < 30*time.Second {

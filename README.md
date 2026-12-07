@@ -25,7 +25,7 @@ The 256K setting is a target, not a measured guarantee on this PC. Use the gener
 
 ## Pi setup
 
-Build on the Pi with `go build -o gateway .` or cross-compile on the Mac with `GOOS=linux GOARCH=arm64 go build -o gateway .` and copy the binary. Copy `.env.example` to `/opt/wakeclub/.env` and set a random shared passcode, a different random state secret, the PC **wired Ethernet** MAC, its Arch LAN address, and the LAN broadcast address. Keep the environment file mode `0600`. The PC BIOS/UEFI and Ethernet adapter must allow wake-on-LAN from shutdown, and Arch must be the default boot entry for unattended wake. Test a real cold wake before relying on overnight use.
+Build on the Pi with `go build -o gateway .` or cross-compile on the Mac with `GOOS=linux GOARCH=arm64 go build -o gateway .` and copy the binary. Copy `.env.example` to `/opt/wakeclub/.env` and set a random shared passcode, a different random state secret, the PC **wired Ethernet** MAC, its Arch LAN address, and the LAN broadcast address. Keep the environment file mode `0600`. `PC_MAC` can remain blank while the PC is inaccessible: registration works, but requests to an off PC return 503 until wake-on-LAN is configured. The PC BIOS/UEFI and Ethernet adapter must allow wake-on-LAN from shutdown, and Arch must be the default boot entry for unattended wake. Test a real cold wake before relying on overnight use.
 
 Create `/opt/wakeclub/data` writable by the service user. Install `deploy/wakeclub@.service` at `/etc/systemd/system/wakeclub@.service`, then enable `wakeclub@YOUR_PI_USER.service`. `LISTEN_ADDR=127.0.0.1:8080` is intended for a local Cloudflare Tunnel. Back up `data/gateway.json`; it contains the only account and leaderboard state.
 
