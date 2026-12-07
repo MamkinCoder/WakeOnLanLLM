@@ -37,7 +37,7 @@ On Windows, run `scripts/windows-gaming.ps1` at sign-in with Task Scheduler, pas
 
 ## Visual asset
 
-The scanline tile is [Simple Horizontal Light](https://www.transparenttextures.com/simple-horizontal-light.html) by Fabricio via Subtle Patterns, used under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The original 4×4 PNG is stored locally in assets/scanlines.png.
+The scanline overlay adapts [PyBlend's Terminal WiP CodePen](https://codepen.io/PyBlend/pen/zRaqLJ) to the site's blue, orange, and light gray palette. It is CSS only and pauses with the background control or reduced motion preference.
 
 ## OpenCode and benchmark
 

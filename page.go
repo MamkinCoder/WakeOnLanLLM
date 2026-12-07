@@ -15,7 +15,9 @@ const pageHTML = `<!doctype html>
 *{box-sizing:border-box}
 ::selection{background:#087bc5;color:#fff}
 body{position:relative;margin:0;min-width:320px;background:#e8eef2}
-body::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("/assets/scanlines.png") repeat;filter:brightness(.5);opacity:.08}
+body::before{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,#fff 0 1px,#8196a4 1px 2px),repeating-linear-gradient(90deg,#1599d52b 0 1px,#ec79252b 1px 2px);background-blend-mode:overlay;mix-blend-mode:multiply;animation:scanline-flicker .1s linear infinite alternate}
+@keyframes scanline-flicker{from{opacity:.42}to{opacity:.46}}
+body.terminal-paused::before,body.key-page::before{animation:none;opacity:.44}
 .terminal-field{position:absolute;inset:0;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(12,minmax(0,1fr));overflow:hidden;pointer-events:none;color:#81909b;font:500 .78rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
 .terminal-block{width:min(var(--width),96%);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .terminal-block:nth-child(odd){justify-self:start;margin-left:clamp(0px,2vw,24px)}
@@ -142,10 +144,10 @@ legend{padding:0}
 .back{display:inline-block;margin-top:23px;font-weight:700}
 @media(max-width:850px){.hero,.work{grid-template-columns:1fr}.state-tile{min-height:210px}.key-layout{grid-template-columns:1fr}.metrics{margin-bottom:22px}.board-empty{min-height:0}.empty-state{min-height:210px}}
 @media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{gap:8px;padding:5px 3px 18px}.brand{gap:8px;font-size:1.1rem}.brand-logo{width:34px;height:34px}.top-meta{font-size:.68rem;max-width:90px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:190px;padding:22px}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px}.rank-number{width:28px;height:28px}.terminal-field{grid-template-columns:1fr;grid-template-rows:repeat(24,minmax(0,1fr));font-size:.68rem;line-height:1.25;color:#9da9b3}}
-@media(prefers-reduced-motion:reduce){.ready .signal{animation:none}.avatars span,.submit{transition:none}.terminal-field,.terminal-toggle{display:none}}
+@media(prefers-reduced-motion:reduce){body::before{animation:none;opacity:.44}.ready .signal{animation:none}.avatars span,.submit{transition:none}.terminal-field,.terminal-toggle{display:none}}
 </style>
 </head>
-<body>
+<body class="{{if .Key}}key-page{{end}}">
 {{if not .Key}}
 <div class="terminal-field" aria-hidden="true">
 <p class="terminal-block" style="--width:58ch">$ cat /lab/notes/001
