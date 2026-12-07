@@ -46,7 +46,7 @@ h1{font-size:clamp(3.35rem,8vw,6rem);font-weight:700;line-height:.91;letter-spac
 .intro h1{font-size:clamp(2.4rem,5.5vw,4.4rem);overflow-wrap:anywhere}
 h1 em{font-style:normal;color:#087bc5}
 .intro p{max-width:54ch;color:#466071;font-size:1.04rem;margin-bottom:0}
-.state-tile{background:#e8f4fc;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:320px;isolation:isolate;container-type:inline-size}
+.state-tile{background:#e8f4fc;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:280px;isolation:isolate;container-type:inline-size}
 .state-tile:before{content:"";position:absolute;width:188px;height:188px;right:-48px;top:-50px;border-radius:38px;transform:rotate(22deg);background:#d4eaf8;box-shadow:0 16px 30px #227fb42d;z-index:-1}
 .state-tile.ready,.state-tile.coding{background:#e5f3fc}.state-tile.gaming{background:#fff0e4}.state-tile.off{background:#edf1f3}
 .state-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:"Roboto Condensed",sans-serif;letter-spacing:.12em;font-size:.92rem;font-weight:700;text-transform:uppercase;color:#385771}
@@ -68,13 +68,9 @@ h1 em{font-style:normal;color:#087bc5}
 @media(prefers-reduced-motion:no-preference){.coding .aperture-wheel{animation:coding-wheel 3.5s ease-in-out infinite}.coding .state-icon{animation:coding-jitter 1.8s ease-in-out infinite}.gaming .aperture-wheel{animation:gaming-wheel .95s ease-in-out infinite}.gaming .state-icon{animation:gaming-rattle .43s ease-in-out infinite}.off .state-icon{animation:sleep-rock 2.8s ease-in-out infinite alternate}.coding .active-avatar:first-child{animation:avatar-run-one 2.2s ease-in-out infinite}.coding .active-avatar:nth-child(2){animation:avatar-run-two 1.9s ease-in-out infinite}.state-tile.motion-paused .state-scene img{animation-play-state:paused}}
 .state-name{font-size:clamp(2.3rem,4vw,3rem);font-size:clamp(2.3rem,15cqi,4.7rem);font-weight:700;text-transform:uppercase;line-height:.86;letter-spacing:-.025em;margin:8px 0 7px}
 .state-note{color:#466071;font-size:.9rem;margin:0}
-.status-preview{border-top:1px solid #9db8c930;padding-top:10px}
-.status-preview-label{display:block;margin-bottom:6px;color:#466071;font-size:.72rem;font-weight:700}
-.status-options{display:flex;flex-wrap:wrap;gap:5px}
-.status-options button,.status-motion-toggle{min-height:30px;padding:5px 8px;border:1px solid #a9bfcc;border-radius:8px;background:#f8fbfc;color:#36576c;font:700 .75rem/1 "Roboto Condensed",sans-serif;cursor:pointer;transition:background-color .15s ease,transform .15s ease}
-.status-options button:hover,.status-motion-toggle:hover{background:#d8edf9}
-.status-options button:active,.status-motion-toggle:active{transform:scale(.96)}
-.status-options button[aria-pressed=true]{background:#087bc5;border-color:#087bc5;color:#fff}
+.status-motion-toggle{min-height:30px;padding:5px 8px;border:1px solid #a9bfcc;border-radius:8px;background:#f8fbfc;color:#36576c;font:700 .75rem/1 "Roboto Condensed",sans-serif;cursor:pointer;transition:background-color .15s ease,transform .15s ease}
+.status-motion-toggle:hover{background:#d8edf9}
+.status-motion-toggle:active{transform:scale(.96)}
 .status-motion-toggle{white-space:nowrap;letter-spacing:0;text-transform:none}
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 32px}
 .metric{padding:16px 22px;display:flex;align-items:baseline;gap:12px;min-height:74px}
@@ -138,8 +134,8 @@ legend{padding:0}
 .warning-tile strong{display:block;font-family:"Roboto Condensed",sans-serif;font-size:2rem;line-height:1.05;margin-bottom:12px}
 .warning-tile p{margin:0;color:#6d452b;font-size:.9rem}
 .back{display:inline-block;margin-top:23px;font-weight:700}
-@media(max-width:850px){.hero,.work{grid-template-columns:1fr}.state-tile{min-height:320px}.key-layout{grid-template-columns:1fr}.metrics{margin-bottom:22px}.board-empty{min-height:0}.empty-state{min-height:210px}}
-@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{gap:8px;padding:5px 3px 18px}.brand{gap:8px;font-size:1.1rem}.brand-logo{width:34px;height:34px}.top-meta{font-size:.68rem;max-width:90px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:300px;padding:18px}.state-scene{width:160px}.status-motion-toggle{font-size:.68rem}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px}.rank-number{width:28px;height:28px}.terminal-field{grid-template-columns:1fr;grid-template-rows:repeat(24,minmax(0,1fr));font-size:.68rem;line-height:1.25;color:#9da9b3}}
+@media(max-width:850px){.hero,.work{grid-template-columns:1fr}.state-tile{min-height:280px}.key-layout{grid-template-columns:1fr}.metrics{margin-bottom:22px}.board-empty{min-height:0}.empty-state{min-height:210px}}
+@media(max-width:530px){main{padding:12px 12px 42px}.shell{padding:4px}.topbar{gap:8px;padding:5px 3px 18px}.brand{gap:8px;font-size:1.1rem}.brand-logo{width:34px;height:34px}.top-meta{font-size:.68rem;max-width:90px}.intro{min-height:235px;padding:30px 24px}.state-tile{min-height:260px;padding:18px}.state-scene{width:160px}.status-motion-toggle{font-size:.68rem}.metrics{gap:8px}.metric{display:block;min-height:78px;padding:14px}.metric-number{font-size:2.1rem}.metric-label{display:block;font-size:.74rem}.panel{padding:21px 17px}.avatars{gap:5px}h1{font-size:3.3rem}table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}th:first-child{width:48px}th:nth-child(3){width:78px}td{padding:9px 5px}.avatar{width:36px;height:36px}.rank-number{width:28px;height:28px}.terminal-field{grid-template-columns:1fr;grid-template-rows:repeat(24,minmax(0,1fr));font-size:.68rem;line-height:1.25;color:#9da9b3}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none;opacity:.44}.avatars span,.submit{transition:none}.terminal-field,.terminal-toggle,.status-motion-toggle{display:none}}
 </style>
 </head>
@@ -255,7 +251,6 @@ legend{padding:0}
 <div class="state-heading"><span>Состояние ПК / Сейчас</span><button class="status-motion-toggle" type="button">Пауза</button></div>
 <div class="state-scene" aria-hidden="true"><img class="aperture-wheel" src="/assets/aperture-spinner.png" alt="" width="220" height="220"><img class="state-icon" src="{{if eq .State "gaming"}}/assets/status-gaming.png{{else if eq .State "off"}}/assets/status-sleep.png{{else}}/assets/status-loading.png{{end}}" alt="" width="88" height="88"><div class="active-avatars" aria-hidden="true"></div></div>
 <div class="state-copy" aria-live="polite"><div class="state-name">{{if eq .State "ready"}}Готов{{else if eq .State "coding"}}Вайбкодят{{else if eq .State "gaming"}}Играют{{else}}Спит{{end}}</div><p class="state-note">{{if eq .State "ready"}}Модель на месте. Можно запускать запросы.{{else if eq .State "coding"}}Сейчас кто-то активно вайбкодит.{{else if eq .State "gaming"}}ПК загружен в Windows. Модель недоступна, попробуй позже.{{else if .WakeConfigured}}Отправь запрос к API — ПК проснётся и скоро ответит.{{else}}ПК спит. Пробуждение по сети пока не настроено.{{end}}</p></div>
-<div class="status-preview"><span class="status-preview-label">Проверка анимаций · только у тебя</span><div class="status-options" role="group" aria-label="Предпросмотр состояния ПК"><button type="button" data-preview-state="" aria-pressed="true">Факт</button><button type="button" data-preview-state="ready" aria-pressed="false">Готов</button><button type="button" data-preview-state="coding" aria-pressed="false">Код</button><button type="button" data-preview-state="gaming" aria-pressed="false">Игра</button><button type="button" data-preview-state="off" aria-pressed="false">Сон</button></div></div>
 </div>
 </section>
 <div class="metrics" aria-label="Нагрузка на станцию"><div class="tile metric"><span class="metric-number">{{len .People}}</span><span class="metric-label">подопытных</span></div><div class="tile metric"><span class="metric-number">{{.Queued}}</span><span class="metric-label">ждут в очереди</span></div><div class="tile metric"><span class="metric-number">02</span><span class="metric-label">запроса одновременно</span></div></div>

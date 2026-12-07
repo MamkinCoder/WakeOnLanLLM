@@ -5,7 +5,6 @@ if(statusTile){
   const statusNote=statusTile.querySelector('.state-note')
   const statusIcon=statusTile.querySelector('.state-icon')
   const avatarLayer=statusTile.querySelector('.active-avatars')
-  const previewButtons=[...statusTile.querySelectorAll('[data-preview-state]')]
   const motionButton=statusTile.querySelector('.status-motion-toggle')
   const states={
     ready:{name:'Готов',note:'Модель на месте. Можно запускать запросы.',icon:'loading'},
@@ -15,7 +14,6 @@ if(statusTile){
   }
   let realState=statusTile.dataset.state
   let wakeConfigured=statusTile.dataset.wakeConfigured==='true'
-  let previewState=null
   let activeUsers=[]
 
   function renderStatus(state){
@@ -23,14 +21,14 @@ if(statusTile){
     statusTile.classList.remove('ready','coding','gaming','off')
     statusTile.classList.add(state)
     statusName.textContent=states[state].name
-    statusNote.textContent=state==='off'&&previewState===null&&!wakeConfigured?'ПК спит. Пробуждение по сети пока не настроено.':states[state].note
-    if(state==='coding'&&previewState===null&&activeUsers.length){
+    statusNote.textContent=state==='off'&&!wakeConfigured?'ПК спит. Пробуждение по сети пока не настроено.':states[state].note
+    if(state==='coding'&&activeUsers.length){
       const names=activeUsers.map(person=>person.name).join(' и ')
       statusNote.textContent=activeUsers.length===1?'Сейчас вайбкодит '+names+'.':'Сейчас вайбкодят '+names+'.'
     }
     const icon='/assets/status-'+states[state].icon+'.png'
     if(statusIcon.getAttribute('src')!==icon)statusIcon.src=icon
-    const runners=state!=='coding'?[]:previewState===null?activeUsers:[{name:'Демо',avatar:'/assets/avatars/av01.png'}]
+    const runners=state==='coding'?activeUsers:[]
     avatarLayer.replaceChildren(...runners.map(person=>{
       const image=document.createElement('img')
       image.className='active-avatar'
@@ -39,14 +37,6 @@ if(statusTile){
       image.title=person.name
       return image
     }))
-    for(const button of previewButtons)button.setAttribute('aria-pressed',String(button.dataset.previewState===(previewState??'')))
-  }
-
-  for(const button of previewButtons){
-    button.addEventListener('click',()=>{
-      previewState=button.dataset.previewState||null
-      renderStatus(previewState??realState)
-    })
   }
 
   motionButton.addEventListener('click',()=>{
@@ -66,7 +56,7 @@ if(statusTile){
       realState=data.state
       wakeConfigured=data.wake_configured===true
       activeUsers=nextActive
-      if(changed&&previewState===null)renderStatus(realState)
+      if(changed)renderStatus(realState)
     }catch{}
   }
 
