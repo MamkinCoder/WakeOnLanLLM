@@ -1,4 +1,10 @@
 function estimateCost(input,output,inputRate,outputRate){return (input*inputRate+output*outputRate)/1000000}
+function estimateRange(input,output,rates,biggest){
+  const price=(a,b)=>estimateCost(input,output,Number(a),Number(b))
+  const low=price(rates.inputPrice,rates.outputPrice)
+  const high=rates.longInputPrice&&(rates.rangeAlways==='true'||biggest>Number(rates.longThreshold||100000))?price(rates.longInputPrice,rates.longOutputPrice):null
+  return {low,high}
+}
 
 const lab=document.querySelector('.lab-panel')
 
@@ -17,9 +23,7 @@ if(lab){
   function showPrices(holder,input,output,biggest){
     const content=template.content.cloneNode(true)
     for(const row of content.querySelectorAll('.price-row')){
-      const price=(a,b)=>estimateCost(input,output,Number(a),Number(b))
-      const low=price(row.dataset.inputPrice,row.dataset.outputPrice)
-      const high=row.dataset.longInputPrice&&biggest>100000?price(row.dataset.longInputPrice,row.dataset.longOutputPrice):null
+      const {low,high}=estimateRange(input,output,row.dataset,biggest)
       row.querySelector('.price-value').textContent=high===null?currency(low):currency(low)+'–'+currency(high)
     }
     holder.replaceChildren(content)

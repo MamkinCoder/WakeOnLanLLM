@@ -53,8 +53,18 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=api-costs-1\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=api-costs-2\" defer></script>") {
 		t.Fatal("versioned lab script missing from home page")
+	}
+	groups := strings.Split(w.Body.String(), `<section class="price-group">`)
+	if len(groups) != 4 {
+		t.Fatal("expected three pricing groups")
+	}
+	for _, group := range groups[1:] {
+		section, _, _ := strings.Cut(group, "</section>")
+		if strings.Count(section, `class="price-row"`) != 4 {
+			t.Fatal("expected four models per pricing group")
+		}
 	}
 }
 
