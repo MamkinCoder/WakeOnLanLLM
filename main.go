@@ -19,6 +19,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -709,9 +710,29 @@ func (g *gateway) recordUsage(p *person, u usage) {
 	}
 }
 
+func compactTokens(n int64) string {
+	value, suffix := float64(n), ""
+	switch {
+	case n >= 999_995_000_000:
+		value, suffix = value/1e12, " трлн"
+	case n >= 999_995_000:
+		value, suffix = value/1e9, " млрд"
+	case n >= 999_995:
+		value, suffix = value/1e6, " млн"
+	case n >= 1_000:
+		value, suffix = value/1e3, " тыс."
+	default:
+		return strconv.FormatInt(n, 10)
+	}
+	formatted := strconv.FormatFloat(value, 'f', 2, 64)
+	formatted = strings.TrimRight(strings.TrimRight(formatted, "0"), ".")
+	return strings.ReplaceAll(formatted, ".", ",") + suffix
+}
+
 var pageTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
 	"rank":       func(i int) int { return i + 1 },
 	"total":      func(p person) int64 { return p.PromptTokens + p.CompletionTokens },
+	"compact":    compactTokens,
 	"avatarPath": avatarPath,
 	"avatarName": func(i int) string { return avatarNames[i] },
 }).Parse(pageHTML))

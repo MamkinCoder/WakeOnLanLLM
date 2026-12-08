@@ -19,6 +19,26 @@ import (
 	"time"
 )
 
+func TestCompactTokens(t *testing.T) {
+	for _, tt := range []struct {
+		value int64
+		want  string
+	}{
+		{0, "0"},
+		{999, "999"},
+		{1_000, "1 тыс."},
+		{99_286, "99,29 тыс."},
+		{999_995, "1 млн"},
+		{1_731_567, "1,73 млн"},
+		{1_250_000_000, "1,25 млрд"},
+		{1_000_000_000_000, "1 трлн"},
+	} {
+		if got := compactTokens(tt.value); got != tt.want {
+			t.Errorf("compactTokens(%d) = %q, want %q", tt.value, got, tt.want)
+		}
+	}
+}
+
 func testGateway(t *testing.T, upstream *httptest.Server) *gateway {
 	t.Helper()
 	u, _ := url.Parse(upstream.URL)
