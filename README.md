@@ -6,6 +6,12 @@ The gateway keeps only account names, avatar choices, hashed API keys, and usage
 
 The public lab panel shows gateway totals and live SmallTide telemetry when available. The last completed request rate includes prompt processing and is kept in memory only. SmallTide counters reset on engine restart. Opening the expert map loads SmallTide's own visualization on demand; closing it stops its polling. The gateway strips generated token text from map data and exposes no runtime tuning controls.
 
+For chat requests, the gateway maps reasoning effort aliases `minimal` to `low`, `medium` to `high`, and `max` to `xhigh`, both at the top level and in `chat_template_kwargs`.
+
+## Planned Qwen4 sampling defaults
+
+When the gateway is connected to llama.cpp, choose defaults for each chat completion from the requested thinking mode. For thinking enabled, use temperature `1.0`, top-p `0.95`, top-k `20`, min-p `0.0`, and presence penalty `0.0`. For thinking disabled, use temperature `0.7`, top-p `0.8`, top-k `20`, min-p `0.0`, and presence penalty `1.5`, following [Qwen's recommendations](https://huggingface.co/Qwen/Qwen4-35B-A3B). Preserve sampling parameters explicitly supplied by the client and do not change reasoning settings or budgets. Detect the supported OpenAI-style effort and Qwen template controls, default to the model's thinking mode if none are supplied, and test streaming and non-streaming requests against the actual backend before deploying.
+
 ## Verified SmallTide settings
 
 As of 2026-12-07, [SmallTide's Qwen4 README](https://github.com/raspy135/SmallTide#readme) lists native Linux HIP support for `gfx1200` / RX 9060 XT 16 GB and an OpenAI API at `/v1`. Its [headless Qwen4 profile](https://github.com/raspy135/SmallTide/blob/main/.env.qwen4.headless.example) sets `SMALLTIDE_LANES=2`, `SMALLTIDE_MAX_SEQ=262144`, `SMALLTIDE_PREFIX_CACHE=1`, `SMALLTIDE_DRAFTER=dflash2`, `SMALLTIDE_EXPERT_RAM_MB=6144`, and `SMALLTIDE_PLE_RAM_MB=64`. The [monitor profile](https://github.com/raspy135/SmallTide/blob/main/.env.qwen4.monitor.example) defaults to one lane, so set it to two for this gateway. [The Qwen4 server code](https://github.com/raspy135/SmallTide/blob/main/crates/smalltide-cli/src/qwen4_server.rs) queues pending jobs and reports prompt, completion, and cached tokens even in streaming replies. The PLE/Engram table is read from NVMe with a RAM hot-row cache; the gateway does not manage KV snapshots.

@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"net"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -110,6 +112,10 @@ func TestRegistrationAndUsage(t *testing.T) {
 			w.Write([]byte("ok"))
 			return
 		}
+		var payload map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || payload["reasoning_effort"] != "high" {
+			t.Errorf("upstream reasoning effort: %v, error: %v", payload["reasoning_effort"], err)
+		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		io.WriteString(w, "data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\ndata: {\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":4,\"prompt_tokens_details\":{\"cached_tokens\":5}}}\n\ndata: [DONE]\n\n")
 	}))
@@ -129,7 +135,7 @@ func TestRegistrationAndUsage(t *testing.T) {
 	if _, err := os.Stat(g.dataPath); err != nil {
 		t.Fatal(err)
 	}
-	r = httptest.NewRequest("POST", "http://example.test/v1/chat/completions", strings.NewReader(`{"model":"qwen4-35b-a3b","messages":[],"stream":true}`))
+	r = httptest.NewRequest("POST", "http://example.test/v1/chat/completions", strings.NewReader(`{"model":"qwen4-35b-a3b","messages":[],"stream":true,"reasoning_effort":"medium"}`))
 	r.Header.Set("Authorization", "Bearer sk-wake-test")
 	w = httptest.NewRecorder()
 	g.proxy(w, r)
@@ -142,6 +148,20 @@ func TestRegistrationAndUsage(t *testing.T) {
 	}
 	if g.lastRate <= 0 || g.lastFirstToken <= 0 {
 		t.Fatalf("request timing missing: rate=%v first=%v", g.lastRate, g.lastFirstToken)
+	}
+}
+
+func TestReasoningEffortAliases(t *testing.T) {
+	cases := []struct{ input, want string }{
+		{`{"reasoning_effort":"minimal","stream":true}`, `{"reasoning_effort":"low","stream":true}`},
+		{`{"reasoning_effort":"medium","chat_template_kwargs":{"reasoning_effort":"max","preserve_thinking":true}}`, `{"reasoning_effort":"high","chat_template_kwargs":{"reasoning_effort":"xhigh","preserve_thinking":true}}`},
+		{`{"reasoning_effort":"off","temperature":0.7}`, `{"reasoning_effort":"off","temperature":0.7}`},
+	}
+	for _, tc := range cases {
+		var got, want any
+		if json.Unmarshal(mapReasoningEffort([]byte(tc.input)), &got) != nil || json.Unmarshal([]byte(tc.want), &want) != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("mapping %s: got %v, want %v", tc.input, got, want)
+		}
 	}
 }
 

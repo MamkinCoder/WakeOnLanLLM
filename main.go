@@ -541,6 +541,9 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid JSON", 400)
 		return
 	}
+	if r.URL.Path == "/v1/chat/completions" {
+		body = mapReasoningEffort(body)
+	}
 	select {
 	case g.slots <- struct{}{}:
 	default:
@@ -653,6 +656,40 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 			g.mu.Unlock()
 		}
 	}
+}
+
+func mapReasoningEffort(body []byte) []byte {
+	var request map[string]json.RawMessage
+	if json.Unmarshal(body, &request) != nil || request == nil {
+		return body
+	}
+	aliases := map[string]string{"minimal": "low", "medium": "high", "max": "xhigh"}
+	mapField := func(fields map[string]json.RawMessage) bool {
+		var effort string
+		if json.Unmarshal(fields["reasoning_effort"], &effort) != nil {
+			return false
+		}
+		mapped, ok := aliases[effort]
+		if !ok {
+			return false
+		}
+		fields["reasoning_effort"], _ = json.Marshal(mapped)
+		return true
+	}
+	changed := mapField(request)
+	var kwargs map[string]json.RawMessage
+	if json.Unmarshal(request["chat_template_kwargs"], &kwargs) == nil && kwargs != nil && mapField(kwargs) {
+		request["chat_template_kwargs"], _ = json.Marshal(kwargs)
+		changed = true
+	}
+	if !changed {
+		return body
+	}
+	updated, err := json.Marshal(request)
+	if err != nil {
+		return body
+	}
+	return updated
 }
 
 func (g *gateway) recordUsage(p *person, u usage) {
