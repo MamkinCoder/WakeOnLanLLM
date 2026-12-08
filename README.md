@@ -4,7 +4,7 @@ Raspberry Pi gateway for one shared SmallTide Qwen4 model. People register with 
 
 The gateway keeps only account names, avatar choices, hashed API keys, and usage totals. It does not store prompts or responses. A lost key requires manual account reset from the Pi data file; there is no login or recovery flow.
 
-The public lab panel shows gateway totals and live SmallTide telemetry when available. The last completed request rate includes prompt processing and is kept in memory only. SmallTide counters reset on engine restart. Opening the expert map loads SmallTide's own visualization on demand; closing it stops its polling. The gateway strips generated token text from map data and exposes no runtime tuning controls.
+The public lab panel shows gateway totals and read-only PC statistics. The last completed request rate includes prompt processing and is kept in memory only. The PC stats service reports RAM, GPU utilization and VRAM, CPU load and uptime; it does not report prompts or responses. By default the Pi requests port 8082 on the model host; set `PC_STATS_URL` to override it. Install `scripts/pc-stats.py` as `/opt/qwen4/pc-stats.py` and enable `deploy/qwen4-pc-stats.service` on the PC. Restrict port 8082 to the Pi's IP addresses. The panel shows sensors unavailable if the service or PC is offline.
 
 For chat requests, the gateway maps reasoning effort aliases `minimal` to `low`, `medium` to `high`, and `max` to `xhigh`, both at the top level and in `chat_template_kwargs`.
 

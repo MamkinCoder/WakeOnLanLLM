@@ -1,0 +1,16 @@
+[Unit]
+Description=Qwen4 PC statistics
+After=network.target
+
+[Service]
+User=ya
+Group=ya
+ExecStart=/usr/bin/python3 /opt/qwen4/pc-stats.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

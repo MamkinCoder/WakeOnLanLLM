@@ -146,8 +146,6 @@ func main() {
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /status", g.status)
 	mux.HandleFunc("GET /lab/stats", g.labStats)
-	mux.HandleFunc("GET /lab/expert-map", g.expertMap)
-	mux.HandleFunc("GET /v1/expert-map", g.expertMapData)
 	mux.HandleFunc("GET /v1/models", g.models)
 	mux.HandleFunc("POST /v1/chat/completions", g.proxy)
 	mux.HandleFunc("POST /v1/completions", g.proxy)
@@ -363,7 +361,7 @@ func (g *gateway) models(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	io.WriteString(w, `{"object":"list","data":[{"id":"qwen4-35b-a3b","object":"model","owned_by":"smalltide"}]}`)
+	io.WriteString(w, `{"object":"list","data":[{"id":"qwen4-35b-a3b","object":"model","owned_by":"qwen"}]}`)
 }
 
 func unauthorized(w http.ResponseWriter) {
