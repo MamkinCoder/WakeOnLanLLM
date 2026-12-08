@@ -53,6 +53,9 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=pc-stats-1\" defer></script>") {
+		t.Fatal("versioned lab script missing from home page")
+	}
 }
 
 func TestActiveRequestStatus(t *testing.T) {

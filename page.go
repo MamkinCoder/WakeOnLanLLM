@@ -270,7 +270,7 @@ legend{padding:0}
 </div>
 <script src="/assets/terminal.js" defer></script>
 <script src="/assets/status.js" defer></script>
-<script src="/assets/lab.js" defer></script>
+<script src="/assets/lab.js?v=pc-stats-1" defer></script>
 {{end}}
 </div></main>
 </body>

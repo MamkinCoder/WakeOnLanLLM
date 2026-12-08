@@ -134,7 +134,10 @@ func main() {
 	mux.Handle("GET /assets/fonts/", http.StripPrefix("/assets/fonts/", http.FileServer(http.Dir("assets/fonts"))))
 	mux.HandleFunc("GET /assets/terminal.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/terminal.js") })
 	mux.HandleFunc("GET /assets/status.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/status.js") })
-	mux.HandleFunc("GET /assets/lab.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/lab.js") })
+	mux.HandleFunc("GET /assets/lab.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeFile(w, r, "assets/lab.js")
+	})
 	mux.HandleFunc("GET /assets/logo.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/logo.png") })
 	mux.HandleFunc("GET /assets/aperture-spinner.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/aperture-spinner.png") })
 	mux.HandleFunc("GET /assets/status-gaming.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/status-gaming.png") })
