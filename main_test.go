@@ -53,7 +53,7 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=pc-stats-1\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=api-costs-1\" defer></script>") {
 		t.Fatal("versioned lab script missing from home page")
 	}
 }
@@ -103,9 +103,12 @@ func TestAvatarArtworkAndLegacyAccounts(t *testing.T) {
 		WakeConfigured bool
 		Key            string
 		Endpoint       string
-	}{People: []person{{Name: "Ada", Avatar: "🐸"}}, Avatars: avatars, State: "off"})
+	}{People: []person{{Name: "Ada", Avatar: "🐸", PromptTokens: 123, CompletionTokens: 45, BiggestPrompt: 100}}, Avatars: avatars, State: "off"})
 	if !strings.Contains(w.Body.String(), `src="/assets/avatars/av02.png"`) || !strings.Contains(w.Body.String(), `src="/assets/avatars/av24.png"`) || !strings.Contains(w.Body.String(), `aria-label="Монитор"`) || strings.Contains(w.Body.String(), `>🐸</span>`) {
 		t.Fatal("avatar art missing or legacy emoji shown")
+	}
+	if !strings.Contains(w.Body.String(), `data-person-name="Ada" data-prompt="123" data-completion="45" data-biggest="100"`) {
+		t.Fatal("person cost input missing from leaderboard")
 	}
 }
 

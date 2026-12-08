@@ -1,3 +1,5 @@
+function estimateCost(input,output,inputRate,outputRate){return (input*inputRate+output*outputRate)/1000000}
+
 const lab=document.querySelector('.lab-panel')
 
 if(lab){
@@ -7,6 +9,47 @@ if(lab){
   const format=value=>Number.isFinite(value)?number.format(value):'—'
   const memory=(used,total)=>Number.isFinite(used)&&Number.isFinite(total)?(used/1073741824).toFixed(1)+' / '+(total/1073741824).toFixed(1)+' ГиБ':'—'
   const set=(name,value)=>{fields[name].textContent=value}
+  const template=document.querySelector('#prices-template')
+  const tabs=[...lab.querySelectorAll('[role="tab"]')]
+  const panels=[document.querySelector('#panel-pc'),document.querySelector('#panel-cost')]
+  const summary=(input,output)=>'Вход: '+format(input)+' · выход: '+format(output)+' · всего: '+format(input+output)+' токенов'
+  function currency(value){return '$'+value.toLocaleString('en-US',{minimumFractionDigits:value<0.01?4:2,maximumFractionDigits:value<0.01?4:2})}
+  function showPrices(holder,input,output,biggest){
+    const content=template.content.cloneNode(true)
+    for(const row of content.querySelectorAll('.price-row')){
+      const price=(a,b)=>estimateCost(input,output,Number(a),Number(b))
+      const low=price(row.dataset.inputPrice,row.dataset.outputPrice)
+      const high=row.dataset.longInputPrice&&biggest>100000?price(row.dataset.longInputPrice,row.dataset.longOutputPrice):null
+      row.querySelector('.price-value').textContent=high===null?currency(low):currency(low)+'–'+currency(high)
+    }
+    holder.replaceChildren(content)
+  }
+  function selectTab(index,focus){
+    tabs.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;panels[i].hidden=i!==index;panels[i].tabIndex=i===index?0:-1})
+    if(focus)tabs[index].focus()
+  }
+  tabs.forEach((tab,index)=>{
+    tab.addEventListener('click',()=>selectTab(index,false))
+    tab.addEventListener('keydown',event=>{
+      let next=index
+      if(event.key==='ArrowRight')next=(index+1)%tabs.length
+      else if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length
+      else if(event.key==='Home')next=0
+      else if(event.key==='End')next=tabs.length-1
+      else return
+      event.preventDefault();selectTab(next,true)
+    })
+  })
+  const dialog=document.querySelector('#person-cost-dialog')
+  for(const button of document.querySelectorAll('.person-button')){
+    button.addEventListener('click',()=>{
+      const input=Number(button.dataset.prompt),output=Number(button.dataset.completion),biggest=Number(button.dataset.biggest)
+      document.querySelector('#person-cost-title').textContent=button.dataset.personName+' · стоимость API'
+      document.querySelector('#person-cost-summary').textContent=summary(input,output)
+      showPrices(document.querySelector('#person-prices'),input,output,biggest)
+      dialog.showModal()
+    })
+  }
   let busy=false
   async function refresh(){
     if(document.hidden||busy)return
@@ -26,6 +69,8 @@ if(lab){
       set('requests',format(data.requests))
       set('tokens',format(data.prompt_tokens+data.completion_tokens))
       set('rate',data.last_rate>0?data.last_rate.toFixed(1):'—')
+      document.querySelector('#lab-cost-summary').textContent=summary(data.prompt_tokens,data.completion_tokens)
+      showPrices(document.querySelector('#lab-prices'),data.prompt_tokens,data.completion_tokens,data.biggest_prompt)
     }catch{
       status.textContent='Нет связи с лабораторией'
       for(const field of Object.values(fields))field.textContent='—'

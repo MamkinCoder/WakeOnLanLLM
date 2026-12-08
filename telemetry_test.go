@@ -19,9 +19,10 @@ func TestLabStatsAndOffline(t *testing.T) {
 	g := testGateway(t, upstream)
 	g.db.People[0].Requests = 3
 	g.db.People[0].Active = 1
+	g.db.People[0].BiggestPrompt = 120001
 	w := httptest.NewRecorder()
 	g.labStats(w, httptest.NewRequest("GET", "/lab/stats", nil))
-	if !strings.Contains(w.Body.String(), `"online":true`) || !strings.Contains(w.Body.String(), `"active":1`) || !strings.Contains(w.Body.String(), `"requests":3`) || strings.Contains(w.Body.String(), "secret") {
+	if !strings.Contains(w.Body.String(), `"online":true`) || !strings.Contains(w.Body.String(), `"active":1`) || !strings.Contains(w.Body.String(), `"requests":3`) || !strings.Contains(w.Body.String(), `"biggest_prompt":120001`) || strings.Contains(w.Body.String(), "secret") {
 		t.Fatalf("bad response: %s", w.Body.String())
 	}
 	upstream.Close()

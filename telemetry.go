@@ -14,17 +14,20 @@ func (g *gateway) labStats(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
 	g.mu.Lock()
-	var requests, prompt, completion int64
+	var requests, prompt, completion, biggest int64
 	var active int
 	for _, p := range g.db.People {
 		requests += p.Requests
 		prompt += p.PromptTokens
 		completion += p.CompletionTokens
+		if p.BiggestPrompt > biggest {
+			biggest = p.BiggestPrompt
+		}
 		active += p.Active
 	}
 	rate := g.lastRate
 	g.mu.Unlock()
-	result := map[string]any{"active": active, "queued": g.queued.Load(), "requests": requests, "prompt_tokens": prompt, "completion_tokens": completion, "last_rate": rate, "online": false}
+	result := map[string]any{"active": active, "queued": g.queued.Load(), "requests": requests, "prompt_tokens": prompt, "completion_tokens": completion, "biggest_prompt": biggest, "last_rate": rate, "online": false}
 	if !g.isGaming() {
 		address := os.Getenv("PC_STATS_URL")
 		if address == "" {
