@@ -140,6 +140,9 @@ func TestRegistrationAndUsage(t *testing.T) {
 	if p.Requests != 1 || p.PromptTokens != 12 || p.CompletionTokens != 4 || p.CachedTokens != 5 || p.BiggestPrompt != 12 {
 		t.Fatalf("stats: %+v", p)
 	}
+	if g.lastRate <= 0 || g.lastFirstToken <= 0 {
+		t.Fatalf("request timing missing: rate=%v first=%v", g.lastRate, g.lastFirstToken)
+	}
 }
 
 func TestRegistrationBeyondTen(t *testing.T) {

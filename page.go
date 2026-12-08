@@ -77,6 +77,18 @@ h1 em{font-style:normal;color:#087bc5}
 .metric-number{font-size:2.55rem;line-height:1;font-weight:700;color:#087bc5;font-variant-numeric:tabular-nums}
 .metric:nth-child(2) .metric-number{color:#e97020}
 .metric-label{color:#496273;font-size:.85rem;font-weight:650}
+.lab-panel{margin:0 0 20px}
+.lab-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px}
+.lab-status{font-size:.85rem;color:#496273;font-weight:700}
+.lab-readings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:20px 0 0}
+.lab-reading{padding:13px 15px 13px 0;border-top:1px solid #c8dce8;min-width:0}
+.lab-reading dt{color:#496273;font-size:.8rem;line-height:1.3}
+.lab-reading dd{margin:5px 0 0;color:#075b97;font-family:"Roboto Condensed",sans-serif;font-size:1.55rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.lab-reading:nth-child(3n) dd{color:#b85415}
+.lab-note{font-size:.8rem;line-height:1.45;color:#496273;margin:12px 0}
+.lab-map{border-top:1px solid #c8dce8;padding-top:14px;margin-top:16px}
+.lab-map summary{cursor:pointer;font-weight:700;color:#075b97;padding:5px 0}
+.lab-map iframe{display:block;width:100%;height:650px;border:0;border-radius:10px;margin-top:12px;background:#34373a}
 .work{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(320px,.72fr);gap:20px;align-items:start}
 .panel{padding:clamp(20px,3vw,32px)}
 .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:17px}
@@ -254,12 +266,14 @@ legend{padding:0}
 </div>
 </section>
 <div class="metrics" aria-label="Нагрузка на станцию"><div class="tile metric"><span class="metric-number">{{len .People}}</span><span class="metric-label">подопытных</span></div><div class="tile metric"><span class="metric-number">{{.Queued}}</span><span class="metric-label">ждут в очереди</span></div><div class="tile metric"><span class="metric-number">02</span><span class="metric-label">запроса одновременно</span></div></div>
+<section class="tile panel lab-panel" aria-labelledby="lab-title"><div class="lab-summary"><h2 id="lab-title">Пульт лаборатории</h2><span class="lab-status" id="lab-status">Подключаем приборы…</span></div><dl class="lab-readings"><div class="lab-reading"><dt>Сейчас генерируют / в очереди</dt><dd data-lab="activity">—</dd></div><div class="lab-reading"><dt>Запросов за всё время</dt><dd data-lab="requests">—</dd></div><div class="lab-reading"><dt>Токенов всего</dt><dd data-lab="tokens">—</dd></div><div class="lab-reading"><dt>Самый большой промпт</dt><dd data-lab="biggest">—</dd></div><div class="lab-reading"><dt>Токенов из кеша</dt><dd data-lab="cached">—</dd></div><div class="lab-reading"><dt>Последний запрос · токенов/с</dt><dd data-lab="rate">—</dd></div><div class="lab-reading"><dt>Ожидание первого токена</dt><dd data-lab="first">—</dd></div><div class="lab-reading"><dt>Экспертов в видеопамяти</dt><dd data-lab="experts">—</dd></div><div class="lab-reading"><dt>Попадания экспертов в GPU</dt><dd data-lab="hit">—</dd></div><div class="lab-reading"><dt>Контекст · выделено / максимум</dt><dd data-lab="context">—</dd></div><div class="lab-reading"><dt>Память GPU · занято / бюджет</dt><dd data-lab="vram">—</dd></div><div class="lab-reading"><dt>Кеш · попадания / промахи</dt><dd data-lab="cache">—</dd></div><div class="lab-reading"><dt>Чтения экспертов с SSD</dt><dd data-lab="disk">—</dd></div><div class="lab-reading"><dt>Принято токенов за шаг</dt><dd data-lab="draft">—</dd></div><div class="lab-reading"><dt>Линий модели</dt><dd data-lab="lanes">—</dd></div></dl><p class="lab-note">Скорость последнего завершённого запроса включает обработку промпта. Данные SmallTide сбрасываются при перезапуске; статистика лаборатории хранится на Pi.</p><details class="lab-map"><summary>Открыть живую карту экспертов</summary><p class="lab-note">Интерактивная карта SmallTide работает только пока она открыта. Текст токенов скрыт.</p><div class="lab-map-frame"></div></details></section>
 <div class="work">
 <section class="tile panel {{if not .People}}board-empty{{end}}" aria-labelledby="board"><div class="panel-head"><h2 id="board">Таблица лидеров</h2><span class="panel-index">Потрачено токенов</span></div>{{if .People}}<div class="table-scroll"><table><thead><tr><th>Место</th><th>Подопытный</th><th>Токены</th><th>Запросы</th></tr></thead><tbody>{{range $i, $p := .People}}<tr><td><span class="rank-number">{{$i | rank}}</span></td><td><div class="person"><img class="avatar" src="{{avatarPath $p.Avatar}}" alt="" width="42" height="42" decoding="async"><span class="person-name">{{$p.Name}}<span class="substat">Самый большой промпт: {{$p.BiggestPrompt}} · Из кеша: {{$p.CachedTokens}}</span></span></div></td><td class="token-value">{{total $p}}</td><td>{{$p.Requests}}</td></tr>{{end}}</tbody></table></div>{{else}}<div class="empty-state"><div class="empty-art" aria-hidden="true"><span></span><span></span><span></span></div><p>Пока тут тихо. Первый подопытный сразу возглавит таблицу.</p></div>{{end}}<p class="footnote">Статистика обновляется после завершения запросов к SmallTide. Токены из кеша входят в общий счёт.</p></section>
 <section class="tile panel" aria-labelledby="join"><div class="panel-head"><h2 id="join">Заходи в камеру</h2><span class="panel-index">Регистрация</span></div><p class="form-intro">Общий пароль открывает регистрацию. Личный API-ключ покажем один раз после неё.</p><form action="/register" method="post"><div class="field"><label for="name">Твоё имя</label><input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="40" required></div><div class="field"><label for="password">Общий пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><fieldset><legend>Выбери аватар</legend><div class="avatars">{{range $i, $a := .Avatars}}<label><input type="radio" name="avatar" value="{{$a}}" aria-label="{{avatarName $i}}" {{if eq $i 0}}checked{{end}} required><span aria-hidden="true"><img src="/assets/avatars/{{$a}}.png" alt="" width="72" height="72" decoding="async"></span></label>{{end}}</div></fieldset><button class="submit" type="submit">Получить API-ключ</button><p class="registration-note">Сохрани ключ. Куки, пароля от аккаунта и восстановления нет.</p></form></section>
 </div>
 <script src="/assets/terminal.js" defer></script>
 <script src="/assets/status.js" defer></script>
+<script src="/assets/lab.js" defer></script>
 {{end}}
 </div></main>
 </body>

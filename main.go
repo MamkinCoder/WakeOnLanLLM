@@ -79,24 +79,26 @@ type usage struct {
 }
 
 type gateway struct {
-	mu          sync.Mutex
-	db          database
-	dataPath    string
-	password    string
-	stateSecret string
-	upstream    *url.URL
-	client      *http.Client
-	probe       *http.Client
-	slots       chan struct{}
-	queued      atomic.Int64
-	wakeMu      sync.Mutex
-	lastWake    time.Time
-	mac         net.HardwareAddr
-	broadcast   string
-	stateMu     sync.Mutex
-	gamingUntil time.Time
-	failedMu    sync.Mutex
-	failed      map[string][]time.Time
+	mu             sync.Mutex
+	db             database
+	dataPath       string
+	password       string
+	stateSecret    string
+	upstream       *url.URL
+	client         *http.Client
+	probe          *http.Client
+	slots          chan struct{}
+	queued         atomic.Int64
+	lastRate       float64
+	lastFirstToken float64
+	wakeMu         sync.Mutex
+	lastWake       time.Time
+	mac            net.HardwareAddr
+	broadcast      string
+	stateMu        sync.Mutex
+	gamingUntil    time.Time
+	failedMu       sync.Mutex
+	failed         map[string][]time.Time
 }
 
 func main() {
@@ -132,6 +134,7 @@ func main() {
 	mux.Handle("GET /assets/fonts/", http.StripPrefix("/assets/fonts/", http.FileServer(http.Dir("assets/fonts"))))
 	mux.HandleFunc("GET /assets/terminal.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/terminal.js") })
 	mux.HandleFunc("GET /assets/status.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/status.js") })
+	mux.HandleFunc("GET /assets/lab.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/lab.js") })
 	mux.HandleFunc("GET /assets/logo.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/logo.png") })
 	mux.HandleFunc("GET /assets/aperture-spinner.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/aperture-spinner.png") })
 	mux.HandleFunc("GET /assets/status-gaming.png", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/status-gaming.png") })
@@ -142,6 +145,9 @@ func main() {
 	mux.HandleFunc("POST /internal/state", g.setState)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /status", g.status)
+	mux.HandleFunc("GET /lab/stats", g.labStats)
+	mux.HandleFunc("GET /lab/expert-map", g.expertMap)
+	mux.HandleFunc("GET /v1/expert-map", g.expertMapData)
 	mux.HandleFunc("GET /v1/models", g.models)
 	mux.HandleFunc("POST /v1/chat/completions", g.proxy)
 	mux.HandleFunc("POST /v1/completions", g.proxy)
@@ -560,6 +566,7 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	up.Header.Set("Content-Type", "application/json")
+	started := time.Now()
 	g.mu.Lock()
 	p.Active++
 	g.mu.Unlock()
@@ -583,6 +590,7 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	}
 	var count usage
 	complete := false
+	var firstToken time.Duration
 	if strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
 		reader := bufio.NewReader(resp.Body)
 		for {
@@ -600,10 +608,19 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 				}
 				if bytes.HasPrefix(trimmed, []byte("data: ")) {
 					var part struct {
-						Usage *usage `json:"usage"`
+						Usage   *usage `json:"usage"`
+						Choices []struct {
+							Delta struct {
+								Content   string `json:"content"`
+								Reasoning string `json:"reasoning_content"`
+							} `json:"delta"`
+						} `json:"choices"`
 					}
 					if json.Unmarshal(trimmed[6:], &part) == nil && part.Usage != nil {
 						count = *part.Usage
+					}
+					if firstToken == 0 && len(part.Choices) > 0 && (part.Choices[0].Delta.Content != "" || part.Choices[0].Delta.Reasoning != "") {
+						firstToken = time.Since(started)
 					}
 				}
 			}
@@ -629,6 +646,12 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	}
 	if complete {
 		g.recordUsage(p, count)
+		if count.CompletionTokens > 0 {
+			g.mu.Lock()
+			g.lastRate = float64(count.CompletionTokens) / time.Since(started).Seconds()
+			g.lastFirstToken = firstToken.Seconds()
+			g.mu.Unlock()
+		}
 	}
 }
 
@@ -658,7 +681,7 @@ var pageTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
 func page(w http.ResponseWriter, data any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	if err := pageTemplate.Execute(w, data); err != nil {
 		log.Printf("page: %v", err)
 	}

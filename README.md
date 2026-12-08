@@ -4,6 +4,8 @@ Raspberry Pi gateway for one shared SmallTide Qwen4 model. People register with 
 
 The gateway keeps only account names, avatar choices, hashed API keys, and usage totals. It does not store prompts or responses. A lost key requires manual account reset from the Pi data file; there is no login or recovery flow.
 
+The public lab panel shows gateway totals and live SmallTide telemetry when available. The last completed request rate includes prompt processing and is kept in memory only. SmallTide counters reset on engine restart. Opening the expert map loads SmallTide's own visualization on demand; closing it stops its polling. The gateway strips generated token text from map data and exposes no runtime tuning controls.
+
 ## Verified SmallTide settings
 
 As of 2026-12-07, [SmallTide's Qwen4 README](https://github.com/raspy135/SmallTide#readme) lists native Linux HIP support for `gfx1200` / RX 9060 XT 16 GB and an OpenAI API at `/v1`. Its [headless Qwen4 profile](https://github.com/raspy135/SmallTide/blob/main/.env.qwen4.headless.example) sets `SMALLTIDE_LANES=2`, `SMALLTIDE_MAX_SEQ=262144`, `SMALLTIDE_PREFIX_CACHE=1`, `SMALLTIDE_DRAFTER=dflash2`, `SMALLTIDE_EXPERT_RAM_MB=6144`, and `SMALLTIDE_PLE_RAM_MB=64`. The [monitor profile](https://github.com/raspy135/SmallTide/blob/main/.env.qwen4.monitor.example) defaults to one lane, so set it to two for this gateway. [The Qwen4 server code](https://github.com/raspy135/SmallTide/blob/main/crates/smalltide-cli/src/qwen4_server.rs) queues pending jobs and reports prompt, completion, and cached tokens even in streaming replies. The PLE/Engram table is read from NVMe with a RAM hot-row cache; the gateway does not manage KV snapshots.
