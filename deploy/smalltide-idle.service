@@ -1,0 +1,21 @@
+[Unit]
+Description=SmallTide idle and on-demand proxy
+After=network-online.target smalltide-qwen4.service
+Wants=network-online.target smalltide-qwen4.service
+RequiresMountsFor=/mnt/models
+
+[Service]
+Type=simple
+ExecStart=/opt/qwen4/smalltide-idle
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
