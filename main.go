@@ -561,6 +561,12 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/v1/chat/completions" {
 		body = mapReasoningEffort(body)
 	}
+	var options struct {
+		Stream bool `json:"stream"`
+	}
+	json.Unmarshal(body, &options)
+	heartbeat := startWaitHeartbeat(w, options.Stream, heartbeatInterval)
+	defer heartbeat.stop()
 	select {
 	case g.slots <- struct{}{}:
 	default:
@@ -575,14 +581,14 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { <-g.slots }()
 	if err := g.waitReady(r.Context()); err != nil {
-		http.Error(w, err.Error(), 503)
+		writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
 		return
 	}
 	u := *g.upstream
 	u.Path = r.URL.Path
 	up, err := http.NewRequestWithContext(r.Context(), "POST", u.String(), bytes.NewReader(body))
 	if err != nil {
-		http.Error(w, "upstream request failed", 502)
+		writeWaitError(w, "upstream request failed", 502, heartbeat.stop(), options.Stream)
 		return
 	}
 	up.Header.Set("Content-Type", "application/json")
@@ -597,14 +603,21 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	}()
 	resp, err := g.client.Do(up)
 	if err != nil {
-		http.Error(w, "model unavailable", 502)
+		writeWaitError(w, "model unavailable", 502, heartbeat.stop(), options.Stream)
 		return
 	}
 	defer resp.Body.Close()
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
-	w.WriteHeader(resp.StatusCode)
+	startedResponse := heartbeat.stop()
+	if !startedResponse {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
+		w.WriteHeader(resp.StatusCode)
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		if startedResponse {
+			writeWaitError(w, "model unavailable", resp.StatusCode, true, options.Stream)
+			return
+		}
 		io.Copy(w, io.LimitReader(resp.Body, 1<<20))
 		return
 	}
