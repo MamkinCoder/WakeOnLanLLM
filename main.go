@@ -90,6 +90,7 @@ type gateway struct {
 	probe          *http.Client
 	slots          chan struct{}
 	queued         atomic.Int64
+	waking         atomic.Int64
 	lastRate       float64
 	lastFirstToken float64
 	wakeMu         sync.Mutex
@@ -435,6 +436,9 @@ func (g *gateway) pcState(ctx context.Context) string {
 	if g.upstreamReady(ctx) {
 		return "ready"
 	}
+	if g.waking.Load() > 0 {
+		return "starting"
+	}
 	return "off"
 }
 
@@ -521,6 +525,8 @@ func (g *gateway) waitReady(ctx context.Context) error {
 	if err := g.wake(); err != nil {
 		return err
 	}
+	g.waking.Add(1)
+	defer g.waking.Add(-1)
 	timer := time.NewTimer(8 * time.Minute)
 	defer timer.Stop()
 	ticker := time.NewTicker(3 * time.Second)

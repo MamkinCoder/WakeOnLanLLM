@@ -9,6 +9,7 @@ if(statusTile){
   const states={
     ready:{name:'Готов',note:'Модель на месте. Можно запускать запросы.',icon:'loading'},
     coding:{name:'Вайбкодят',note:'Сейчас кто-то активно вайбкодит.',icon:'loading'},
+    starting:{name:'Просыпается',note:'ПК запускается. Запрос ждёт, скоро ответим.',icon:'loading'},
     gaming:{name:'Играют',note:'ПК загружен в Windows. Модель недоступна, попробуй позже.',icon:'gaming'},
     off:{name:'Спит',note:'Отправь запрос к API — ПК проснётся и скоро ответит.',icon:'sleep'}
   }
@@ -18,7 +19,7 @@ if(statusTile){
 
   function renderStatus(state){
     if(!states[state])return
-    statusTile.classList.remove('ready','coding','gaming','off')
+    statusTile.classList.remove('ready','coding','starting','gaming','off')
     statusTile.classList.add(state)
     statusName.textContent=states[state].name
     statusNote.textContent=state==='off'&&!wakeConfigured?'ПК спит. Пробуждение по сети пока не настроено.':states[state].note

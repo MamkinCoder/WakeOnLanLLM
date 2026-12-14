@@ -70,7 +70,7 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/terminal.js\" defer></script>") {
 		t.Fatal("terminal script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js?v=wake-1\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=smalltide-3\" defer></script>") {
@@ -117,6 +117,20 @@ func TestActiveRequestStatus(t *testing.T) {
 	g.status(w, r)
 	if !strings.Contains(w.Body.String(), `"state":"gaming"`) {
 		t.Fatalf("gaming status: %s", w.Body.String())
+	}
+}
+
+func TestStartingStatusWhileWaitingForWake(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer upstream.Close()
+	g := testGateway(t, upstream)
+	g.waking.Add(1)
+	w := httptest.NewRecorder()
+	g.status(w, httptest.NewRequest("GET", "/status", nil))
+	if !strings.Contains(w.Body.String(), `"state":"starting"`) {
+		t.Fatalf("starting status: %s", w.Body.String())
 	}
 }
 
