@@ -13,22 +13,22 @@ func TestClaimWake(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		wake   time.Time
-		boot   time.Time
+		boot   float64
 		secret string
 		want   bool
 		code   int
 	}{
-		{"recent wake", now.Add(-time.Minute), now.Add(-30 * time.Second), "secret", true, 200},
-		{"already running", now.Add(-time.Minute), now.Add(-2 * time.Minute), "secret", false, 200},
-		{"ambiguous boot", now.Add(-time.Minute), now.Add(-59 * time.Second), "secret", false, 200},
-		{"expired wake", now.Add(-9 * time.Minute), now.Add(-8 * time.Minute), "secret", false, 200},
-		{"future boot", now.Add(-time.Minute), now.Add(time.Minute), "secret", false, 200},
-		{"no wake", time.Time{}, now.Add(-time.Minute), "secret", false, 200},
-		{"wrong secret", now.Add(-time.Minute), now.Add(-30 * time.Second), "wrong", false, 403},
+		{"recent wake", now.Add(-time.Minute), 30, "secret", true, 200},
+		{"already running", now.Add(-time.Minute), 120, "secret", false, 200},
+		{"ambiguous boot", now.Add(-time.Minute), 59, "secret", false, 200},
+		{"expired wake", now.Add(-9 * time.Minute), 480, "secret", false, 200},
+		{"negative boot age", now.Add(-time.Minute), -1, "secret", false, 400},
+		{"no wake", time.Time{}, 60, "secret", false, 200},
+		{"wrong secret", now.Add(-time.Minute), 30, "wrong", false, 403},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			g := &gateway{stateSecret: "secret", pendingWake: tc.wake}
-			body, _ := json.Marshal(map[string]time.Time{"boot_time": tc.boot})
+			body, _ := json.Marshal(map[string]float64{"boot_age_seconds": tc.boot})
 			request := func() *httptest.ResponseRecorder {
 				r := httptest.NewRequest("POST", "/internal/wake-intent", strings.NewReader(string(body)))
 				r.Header.Set("X-Gateway-Secret", tc.secret)

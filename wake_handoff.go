@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"math"
 	"net/http"
 	"time"
 )
@@ -14,15 +15,16 @@ func (g *gateway) claimWake(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 1024)
 	var body struct {
-		BootTime time.Time `json:"boot_time"`
+		BootAgeSeconds *float64 `json:"boot_age_seconds"`
 	}
-	if json.NewDecoder(r.Body).Decode(&body) != nil || body.BootTime.IsZero() {
-		http.Error(w, "invalid boot time", http.StatusBadRequest)
+	if json.NewDecoder(r.Body).Decode(&body) != nil || body.BootAgeSeconds == nil || math.IsNaN(*body.BootAgeSeconds) || math.IsInf(*body.BootAgeSeconds, 0) || *body.BootAgeSeconds < 0 {
+		http.Error(w, "invalid boot age", http.StatusBadRequest)
 		return
 	}
 	now := time.Now()
 	g.wakeMu.Lock()
-	claim := !g.pendingWake.IsZero() && !g.wakeClaimed && now.Sub(g.pendingWake) >= 0 && now.Sub(g.pendingWake) <= 8*time.Minute && body.BootTime.After(g.pendingWake.Add(2*time.Second)) && !body.BootTime.After(now.Add(5*time.Second))
+	wakeAge := now.Sub(g.pendingWake).Seconds()
+	claim := !g.pendingWake.IsZero() && !g.wakeClaimed && wakeAge >= 0 && wakeAge <= 8*60 && wakeAge-*body.BootAgeSeconds >= 2
 	if claim {
 		g.wakeClaimed = true
 	}

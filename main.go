@@ -398,6 +398,12 @@ func (g *gateway) setState(w http.ResponseWriter, r *http.Request) {
 		g.gamingUntil = time.Time{}
 	}
 	g.stateMu.Unlock()
+	if body.State == "gaming" {
+		g.wakeMu.Lock()
+		g.pendingWake = time.Time{}
+		g.wakeClaimed = false
+		g.wakeMu.Unlock()
+	}
 	w.WriteHeader(204)
 }
 

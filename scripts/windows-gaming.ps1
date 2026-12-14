@@ -5,11 +5,11 @@ param(
 )
 
 if ($ArchBootId -match '^\{[0-9a-fA-F-]{36}\}$') {
-    $bootTime = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o')
+    Add-Type -Namespace WakeClub -Name Clock -MemberDefinition '[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern ulong GetTickCount64();'
     for ($attempt = 0; $attempt -lt 12; $attempt++) {
         try {
             $Secret = (Get-Content -LiteralPath $SecretFile -Raw).Trim()
-            $body = @{ boot_time = $bootTime } | ConvertTo-Json -Compress
+            $body = @{ boot_age_seconds = ([WakeClub.Clock]::GetTickCount64() / 1000.0) } | ConvertTo-Json -Compress
             $intent = Invoke-RestMethod -Uri "$GatewayUrl/internal/wake-intent" -Method Post -Headers @{ 'X-Gateway-Secret' = $Secret } -ContentType 'application/json' -Body $body -TimeoutSec 5
             if ($intent.boot_arch) {
                 & bcdedit.exe /set '{fwbootmgr}' bootsequence $ArchBootId | Out-Null
