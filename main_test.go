@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -70,7 +71,7 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/terminal.js\" defer></script>") {
 		t.Fatal("terminal script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js?v=wake-1\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js?v=wake-2\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=smalltide-3\" defer></script>") {
@@ -338,5 +339,35 @@ func TestWakePacket(t *testing.T) {
 func TestWakeWithoutMAC(t *testing.T) {
 	if err := (&gateway{}).wake(); err == nil || err.Error() != "wake-on-LAN is not configured" {
 		t.Fatalf("wake without MAC: %v", err)
+	}
+}
+
+func TestWakeIsRetriedWhileWaiting(t *testing.T) {
+	listener, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer upstream.Close()
+	g := testGateway(t, upstream)
+	g.mac, _ = net.ParseMAC("02:11:22:33:44:55")
+	g.broadcast = listener.LocalAddr().String()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- g.waitReady(ctx) }()
+	defer func() { cancel(); <-done }()
+	listener.SetReadDeadline(time.Now().Add(5 * time.Second))
+	packet := make([]byte, 102)
+	if _, _, err := listener.ReadFromUDP(packet); err != nil {
+		t.Fatal("first wake:", err)
+	}
+	g.wakeMu.Lock()
+	g.lastWake = time.Now().Add(-31 * time.Second)
+	g.wakeMu.Unlock()
+	if _, _, err := listener.ReadFromUDP(packet); err != nil {
+		t.Fatal("wake retry:", err)
 	}
 }

@@ -9,7 +9,7 @@ if(statusTile){
   const states={
     ready:{name:'Готов',note:'Модель на месте. Можно запускать запросы.',icon:'loading'},
     coding:{name:'Вайбкодят',note:'Сейчас кто-то активно вайбкодит.',icon:'loading'},
-    starting:{name:'Просыпается',note:'ПК запускается. Запрос ждёт, скоро ответим.',icon:'loading'},
+    starting:{name:'Ждём ПК',note:'Сигнал отправлен. Запрос ждёт связи с ПК.',icon:'loading'},
     gaming:{name:'Играют',note:'ПК загружен в Windows. Модель недоступна, попробуй позже.',icon:'gaming'},
     off:{name:'Спит',note:'Отправь запрос к API — ПК проснётся и скоро ответит.',icon:'sleep'}
   }

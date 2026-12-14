@@ -15,11 +15,14 @@ import (
 )
 
 type controller struct {
-	mu     sync.Mutex
-	active int
-	last   time.Time
-	start  func(context.Context) error
-	stop   func() error
+	mu          sync.Mutex
+	active      int
+	last        time.Time
+	lastUnload  time.Time
+	start       func(context.Context) error
+	stop        func() error
+	poweroff    func() error
+	canPoweroff func(time.Time, time.Duration) (bool, error)
 }
 
 func (c *controller) begin(ctx context.Context) error {
@@ -44,14 +47,30 @@ func (c *controller) end() {
 func (c *controller) unload(now time.Time, idle time.Duration) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.active != 0 || now.Sub(c.last) < idle {
+	if c.active != 0 || now.Sub(c.last) < idle || (!c.lastUnload.IsZero() && now.Sub(c.lastUnload) < idle) {
 		return nil
 	}
 	if err := c.stop(); err != nil {
 		return err
 	}
-	c.last = now
+	c.lastUnload = now
 	return nil
+}
+
+func (c *controller) shutdownIfIdle(now time.Time, idle time.Duration) error {
+	allowed, err := c.canPoweroff(now, idle)
+	if err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.active != 0 || now.Sub(c.last) < idle {
+		return nil
+	}
+	if !allowed {
+		return nil
+	}
+	return c.poweroff()
 }
 
 func systemctl(ctx context.Context, action string) error {
@@ -122,6 +141,14 @@ func main() {
 		}
 		idle = parsed
 	}
+	shutdownIdle := 40 * time.Minute
+	if value := os.Getenv("SMALLTIDE_SHUTDOWN_IDLE_TIMEOUT"); value != "" {
+		parsed, err := time.ParseDuration(value)
+		if err != nil || parsed <= 0 {
+			log.Fatal("invalid SMALLTIDE_SHUTDOWN_IDLE_TIMEOUT")
+		}
+		shutdownIdle = parsed
+	}
 	target, _ := url.Parse("http://127.0.0.1:8083")
 	client := &http.Client{Timeout: 2 * time.Second}
 	c := &controller{last: time.Now()}
@@ -132,12 +159,19 @@ func main() {
 		return waitReady(ctx, client, target.String())
 	}
 	c.stop = func() error { return systemctl(context.Background(), "stop") }
+	c.poweroff = func() error { return exec.Command("/usr/bin/systemctl", "poweroff").Run() }
+	watcher := &desktopWatcher{activity: make(map[string]*desktopActivity)}
+	c.canPoweroff = watcher.idle
+	log.Printf("model idle timeout %s; PC idle shutdown timeout %s", idle, shutdownIdle)
 	go func() {
 		ticker := time.NewTicker(10 * time.Second)
 		defer ticker.Stop()
 		for now := range ticker.C {
 			if err := c.unload(now, idle); err != nil {
 				log.Printf("model unload: %v", err)
+			}
+			if err := c.shutdownIfIdle(now, shutdownIdle); err != nil {
+				log.Printf("idle shutdown: %v", err)
 			}
 		}
 	}()

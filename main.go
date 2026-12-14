@@ -544,6 +544,9 @@ func (g *gateway) waitReady(ctx context.Context) error {
 			if g.upstreamReady(ctx) {
 				return nil
 			}
+			if err := g.wake(); err != nil {
+				log.Printf("wake retry: %v", err)
+			}
 		}
 	}
 }

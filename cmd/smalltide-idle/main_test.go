@@ -88,3 +88,35 @@ func TestFailedStartupDoesNotBlockIdle(t *testing.T) {
 		t.Fatal("failed startup left a request active")
 	}
 }
+
+func TestShutdownWaitsForRequestsAndDesktop(t *testing.T) {
+	now := time.Now()
+	var shutdowns int
+	allowed := true
+	c := &controller{
+		last:        now.Add(-41 * time.Minute),
+		stop:        func() error { return nil },
+		poweroff:    func() error { shutdowns++; return nil },
+		canPoweroff: func(time.Time, time.Duration) (bool, error) { return allowed, nil },
+	}
+	if err := c.unload(now, 20*time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	c.active = 1
+	if err := c.shutdownIfIdle(now, 40*time.Minute); err != nil || shutdowns != 0 {
+		t.Fatal("shutdown during inference")
+	}
+	c.active = 0
+	allowed = false
+	if err := c.shutdownIfIdle(now, 40*time.Minute); err != nil || shutdowns != 0 {
+		t.Fatal("shutdown during desktop activity")
+	}
+	allowed = true
+	if err := c.shutdownIfIdle(now, 40*time.Minute); err != nil || shutdowns != 1 {
+		t.Fatal("idle shutdown did not run after model unload")
+	}
+	c.last = now.Add(-39 * time.Minute)
+	if err := c.shutdownIfIdle(now, 40*time.Minute); err != nil || shutdowns != 1 {
+		t.Fatal("shutdown before 40 minutes")
+	}
+}
