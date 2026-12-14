@@ -2,16 +2,16 @@
 Description=SmallTide Qwen4 inference server
 After=network-online.target
 Wants=network-online.target
-RequiresMountsFor=/mnt/models
-ConditionPathIsMountPoint=/mnt/models
+RequiresMountsFor=/opt/qwen4
 Conflicts=qwen4-llama.service
 
 [Service]
 Type=simple
 User=ya
 Group=ya
-WorkingDirectory=/mnt/models/SmallTide
-ExecStart=/mnt/models/SmallTide/target/release/smalltide-cli serve /mnt/models/SmallTide/.env.qwen4.idle
+WorkingDirectory=/opt/qwen4
+Environment=LD_LIBRARY_PATH=/opt/qwen4/rocm-runtime
+ExecStart=/opt/qwen4/smalltide-cli-current serve /opt/qwen4/qwen4-current.env
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=60

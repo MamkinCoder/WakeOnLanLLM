@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$EthernetAlias,
-    [string]$GatewayUrl = 'https://wake.yarobala.party'
+    [string]$GatewayUrl = 'http://10.77.0.1',
+    [string]$ArchBootId = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,7 +25,8 @@ if ($value.Length -lt 16) { throw 'STATE_SECRET must be at least 16 characters.'
 [System.IO.File]::WriteAllText($secretFile, $value)
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-gaming.ps1') -Destination $scriptFile -Force
 
-$arguments = '-NoProfile -File "{0}" -GatewayUrl "{1}" -SecretFile "{2}"' -f $scriptFile, $GatewayUrl, $secretFile
+$arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -GatewayUrl "{1}" -SecretFile "{2}"' -f $scriptFile, $GatewayUrl, $secretFile
+if ($ArchBootId) { $arguments += ' -ArchBootId "{0}"' -f $ArchBootId }
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments
 $trigger = New-ScheduledTaskTrigger -AtStartup
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount

@@ -2,7 +2,7 @@
 Description=SmallTide idle and on-demand proxy
 After=network-online.target smalltide-qwen4.service
 Wants=network-online.target smalltide-qwen4.service
-RequiresMountsFor=/mnt/models
+RequiresMountsFor=/opt/qwen4
 
 [Service]
 Type=simple

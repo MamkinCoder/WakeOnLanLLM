@@ -17,7 +17,7 @@ if(lab){
   const set=(name,value)=>{fields[name].textContent=value}
   const template=document.querySelector('#prices-template')
   const tabs=[...lab.querySelectorAll('[role="tab"]')]
-  const panels=[document.querySelector('#panel-pc'),document.querySelector('#panel-cost')]
+  const panels=[document.querySelector('#panel-pc'),document.querySelector('#panel-tide'),document.querySelector('#panel-cost')]
   const summary=(input,output)=>'Вход: '+format(input)+' · выход: '+format(output)+' · всего: '+format(input+output)+' токенов'
   function currency(value){return '$'+value.toLocaleString('en-US',{minimumFractionDigits:value<0.01?4:2,maximumFractionDigits:value<0.01?4:2})}
   function showPrices(holder,input,output,biggest){
@@ -69,6 +69,17 @@ if(lab){
       set('ram',memory(pc.ram_used,pc.ram_total))
       set('cpu',Number.isFinite(pc.load_1m)?pc.load_1m.toFixed(2)+' / '+format(pc.cpu_cores)+' потоков':'—')
       set('uptime',Number.isFinite(pc.uptime_seconds)?Math.floor(pc.uptime_seconds/3600)+' ч '+Math.floor(pc.uptime_seconds%3600/60)+' мин':'—')
+      const tide=data.tide
+      document.querySelector('#tide-status').textContent=tide?'SmallTide на связи':'Модель выгружена или недоступна'
+      set('experts',tide?format(tide.vram_resident_experts)+' / '+format(tide.total_experts):'—')
+      set('hit',Number.isFinite(tide?.vram_hit_rate_pct)?tide.vram_hit_rate_pct.toFixed(1)+'%':'—')
+      set('context',tide?format(tide.kv_pool_tokens)+' / '+format(tide.max_seq):'—')
+      set('tide-vram',tide?.vram_pressure?(tide.vram_pressure.usage_mib/1024).toFixed(1)+' / '+(tide.vram_pressure.budget_mib/1024).toFixed(1)+' ГиБ':'—')
+      const cache=tide?.prefix_cache
+      set('cache',cache?format(cache.live_hits+cache.park_hits)+' / '+format(cache.misses):'—')
+      set('disk',tide?format(tide.rescue_disk_reads):'—')
+      set('draft',tide?.last_req?.spec_steps>0&&Number.isFinite(tide.last_req.tokens_per_step)?tide.last_req.tokens_per_step.toFixed(2):'—')
+      set('lanes',tide?format(tide.lanes):'—')
       set('activity',format(data.active)+' / '+format(data.queued))
       set('requests',format(data.requests))
       set('tokens',format(data.prompt_tokens+data.completion_tokens))
@@ -80,6 +91,18 @@ if(lab){
       for(const field of Object.values(fields))field.textContent='—'
     }finally{busy=false}
   }
+  const details=lab.querySelector('.lab-map')
+  const holder=lab.querySelector('.lab-map-frame')
+  details.addEventListener('toggle',()=>{
+    holder.replaceChildren()
+    if(details.open){
+      const frame=document.createElement('iframe')
+      frame.title='Живая карта экспертов SmallTide'
+      frame.sandbox='allow-scripts'
+      frame.src='/lab/expert-map'
+      holder.append(frame)
+    }
+  })
   refresh()
   setInterval(refresh,5000)
   document.addEventListener('visibilitychange',refresh)

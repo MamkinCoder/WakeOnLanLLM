@@ -65,6 +65,13 @@ func TestHealthDoesNotWakeModelAndStreamsPassThrough(t *testing.T) {
 	if w.Code != 200 || starts.Load() != 0 {
 		t.Fatal("health check woke model")
 	}
+	for _, path := range []string{"/v1/tide/stats", "/expert-map", "/v1/expert-map"} {
+		w = httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != 200 || starts.Load() != 0 {
+			t.Fatalf("%s woke model", path)
+		}
+	}
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{}`)))
 	if w.Code != 200 || starts.Load() != 1 || !strings.Contains(w.Body.String(), "data: [DONE]") {

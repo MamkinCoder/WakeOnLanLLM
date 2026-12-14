@@ -94,6 +94,8 @@ type gateway struct {
 	lastFirstToken float64
 	wakeMu         sync.Mutex
 	lastWake       time.Time
+	pendingWake    time.Time
+	wakeClaimed    bool
 	mac            net.HardwareAddr
 	broadcast      string
 	stateMu        sync.Mutex
@@ -147,9 +149,12 @@ func main() {
 	mux.Handle("GET /assets/avatars/", http.StripPrefix("/assets/avatars/", http.FileServer(http.Dir("assets/avatars"))))
 	mux.HandleFunc("POST /register", g.register)
 	mux.HandleFunc("POST /internal/state", g.setState)
+	mux.HandleFunc("POST /internal/wake-intent", g.claimWake)
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /status", g.status)
 	mux.HandleFunc("GET /lab/stats", g.labStats)
+	mux.HandleFunc("GET /lab/expert-map", g.expertMap)
+	mux.HandleFunc("GET /v1/expert-map", g.expertMapData)
 	mux.HandleFunc("GET /v1/models", g.models)
 	mux.HandleFunc("POST /v1/chat/completions", g.proxy)
 	mux.HandleFunc("POST /v1/completions", g.proxy)
@@ -492,6 +497,10 @@ func (g *gateway) wake() error {
 	_, err = c.Write(packet)
 	if err == nil {
 		g.lastWake = time.Now()
+		if g.pendingWake.IsZero() || g.wakeClaimed || g.lastWake.Sub(g.pendingWake) > 8*time.Minute {
+			g.pendingWake = g.lastWake
+			g.wakeClaimed = false
+		}
 	}
 	return err
 }
@@ -506,7 +515,7 @@ func (g *gateway) waitReady(ctx context.Context) error {
 	if err := g.wake(); err != nil {
 		return err
 	}
-	timer := time.NewTimer(4 * time.Minute)
+	timer := time.NewTimer(8 * time.Minute)
 	defer timer.Stop()
 	ticker := time.NewTicker(3 * time.Second)
 	defer ticker.Stop()

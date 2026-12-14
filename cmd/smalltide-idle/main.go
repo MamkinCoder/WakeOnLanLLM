@@ -96,7 +96,7 @@ func handler(c *controller, target *url.URL) http.Handler {
 			w.Write([]byte(`{"object":"list","data":[{"id":"qwen4-35b-a3b","object":"model","owned_by":"qwen"}]}`))
 			return
 		}
-		if r.URL.Path != "/v1/tide/stats" {
+		if r.URL.Path != "/v1/tide/stats" && r.URL.Path != "/expert-map" && r.URL.Path != "/v1/expert-map" {
 			ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 			err := c.begin(ctx)
 			cancel()
