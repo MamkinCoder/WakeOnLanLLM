@@ -31,5 +31,5 @@ while ($true) {
         Invoke-RestMethod -Uri "$GatewayUrl/internal/state" -Method Post -Headers @{ 'X-Gateway-Secret' = $Secret } -ContentType 'application/json' -Body '{"state":"gaming"}' -TimeoutSec 5 | Out-Null
     } catch {
     }
-    Start-Sleep -Seconds 30
+    Start-Sleep -Seconds 5
 }

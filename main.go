@@ -393,7 +393,7 @@ func (g *gateway) setState(w http.ResponseWriter, r *http.Request) {
 	}
 	g.stateMu.Lock()
 	if body.State == "gaming" {
-		g.gamingUntil = time.Now().Add(90 * time.Second)
+		g.gamingUntil = time.Now().Add(20 * time.Second)
 	} else {
 		g.gamingUntil = time.Time{}
 	}
