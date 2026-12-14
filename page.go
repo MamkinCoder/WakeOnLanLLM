@@ -46,6 +46,7 @@ h1{font-size:clamp(3.35rem,8vw,6rem);font-weight:700;line-height:.91;letter-spac
 .intro h1{font-size:clamp(2.4rem,5.5vw,4.4rem);overflow-wrap:anywhere}
 h1 em{font-style:normal;color:#087bc5}
 .intro p{max-width:54ch;color:#466071;font-size:1.04rem;margin-bottom:0}
+.intro p+p{margin-top:12px}
 .state-tile{background:#e8f4fc;padding:22px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:280px;isolation:isolate;container-type:inline-size}
 .state-tile:before{content:"";position:absolute;width:188px;height:188px;right:-48px;top:-50px;border-radius:38px;transform:rotate(22deg);background:#d4eaf8;box-shadow:0 16px 30px #227fb42d;z-index:-1}
 .state-tile.ready,.state-tile.coding,.state-tile.starting{background:#e5f3fc}.state-tile.gaming{background:#fff0e4}.state-tile.off{background:#edf1f3}
@@ -247,7 +248,7 @@ legend{padding:0}
 </div>
 {{end}}
 <main><div class="shell">
-<header class="topbar"><div class="brand"><img class="brand-logo" src="/assets/logo.png" alt="" width="42" height="42"><span class="brand-name">dovibecodilovka<br>labs</span></div><div class="top-meta">Общая вычислительная станция<br>Qwen4 / llama.cpp</div></header>
+<header class="topbar"><div class="brand"><img class="brand-logo" src="/assets/logo.png" alt="" width="42" height="42"><span class="brand-name">dovibecodilovka<br>labs</span></div><div class="top-meta">Общая вычислительная станция<br>Qwen4 / SmallTide</div></header>
 {{if .Key}}
 <div class="key-layout">
 <section class="tile key-panel"><h1>Подопытный <em>допущен.</em></h1><p>Твой личный API-ключ готов. Сохрани его сейчас: второй раз мы его не покажем.</p><div class="key-box">{{.Key}}</div><dl class="key-detail"><dt>Базовый URL OpenAI API</dt><dd class="endpoint">{{.Endpoint}}</dd><dt>Модель</dt><dd><code>qwen4-35b-a3b</code></dd></dl><a class="back" href="/">К таблице лидеров</a></section>
@@ -256,7 +257,7 @@ legend{padding:0}
 {{else}}
 <button class="terminal-toggle" type="button">Пауза фона</button>
 <section class="hero" aria-label="Состояние станции">
-<div class="tile intro"><h1>P2P 67 SaaS<br><em>Я вайбкодер-...</em></h1><p>Одна модель Qwen4 на всех. Вводи общий пароль, выбирай аватар и отправляй запросы. Когда настроим пробуждение по сети, маленький Pi сам поднимет выключенный ПК.</p></div>
+<div class="tile intro"><h1>P2P 67 SaaS<br><em>Я вайбкодер-...</em></h1><p>Одна здоровенная Qwen4 на всех: 35 миллиардов параметров, но для каждого токена ей нужна лишь часть — около трёх миллиардов. Поэтому SmallTide не запихивает всю модель в 16 ГБ видеопамяти: он распределяет её экспертов между GPU, RAM и NVMe и подгружает нужных по ходу дела. DFlash 2 помогает предсказывать токены, а кеш позволяет повторно использовать знакомый контекст.</p><p>ПК спит? Raspberry Pi отправит ему магический пакет по Ethernet. Компьютер ненадолго загрузит Windows, переключится в Arch и поднимет модель — первый ответ может занять пару минут. Если на ПК играют, модель недоступна: попробуй позже.</p><p>Вводи общий пароль, выбирай аватар и забирай свой API-ключ. Дальше — вайбкод по расписанию хаоса.</p></div>
 <div class="tile state-tile {{.State}}" data-state="{{.State}}" data-wake-configured="{{.WakeConfigured}}">
 <div class="state-heading"><span>Состояние ПК / Сейчас</span><button class="status-motion-toggle" type="button">Пауза</button></div>
 <div class="state-scene" aria-hidden="true"><img class="aperture-wheel" src="/assets/aperture-spinner.png" alt="" width="220" height="220"><img class="state-icon" src="{{if eq .State "gaming"}}/assets/status-gaming.png{{else if eq .State "off"}}/assets/status-sleep.png{{else}}/assets/status-loading.png{{end}}" alt="" width="88" height="88"><div class="active-avatars" aria-hidden="true"></div></div>
