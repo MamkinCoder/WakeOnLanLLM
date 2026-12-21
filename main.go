@@ -106,11 +106,14 @@ type gateway struct {
 }
 
 func main() {
+	if _, err := pageTemplates.load(); err != nil {
+		log.Fatalf("load page template: %v", err)
+	}
 	password := os.Getenv("REGISTRATION_PASSWORD")
 	secret := os.Getenv("STATE_SECRET")
-	upstream, err := url.Parse(os.Getenv("SMALLTIDE_URL"))
+	upstream, err := url.Parse(os.Getenv("STRATA_URL"))
 	if err != nil || upstream.Host == "" || upstream.Scheme != "http" || len(password) < 16 || len(secret) < 16 {
-		log.Fatal("set SMALLTIDE_URL (http), REGISTRATION_PASSWORD and STATE_SECRET (at least 16 characters each)")
+		log.Fatal("set STRATA_URL (http), REGISTRATION_PASSWORD and STATE_SECRET (at least 16 characters each)")
 	}
 	var mac net.HardwareAddr
 	if value := os.Getenv("PC_MAC"); value != "" {
@@ -137,6 +140,7 @@ func main() {
 	mux.HandleFunc("GET /", g.home)
 	mux.Handle("GET /assets/fonts/", http.StripPrefix("/assets/fonts/", http.FileServer(http.Dir("assets/fonts"))))
 	mux.HandleFunc("GET /assets/terminal.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/terminal.js") })
+	mux.HandleFunc("GET /assets/theme.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/theme.js") })
 	mux.HandleFunc("GET /assets/status.js", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "assets/status.js") })
 	mux.HandleFunc("GET /assets/lab.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -154,8 +158,6 @@ func main() {
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /status", g.status)
 	mux.HandleFunc("GET /lab/stats", g.labStats)
-	mux.HandleFunc("GET /lab/expert-map", g.expertMap)
-	mux.HandleFunc("GET /v1/expert-map", g.expertMapData)
 	mux.HandleFunc("GET /v1/models", g.models)
 	mux.HandleFunc("POST /v1/chat/completions", g.proxy)
 	mux.HandleFunc("POST /v1/completions", g.proxy)
@@ -616,6 +618,14 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer resp.Body.Close()
+	var reader *bufio.Reader
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 && strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
+		reader = bufio.NewReader(resp.Body)
+		if _, err := reader.Peek(1); err != nil {
+			writeWaitError(w, "model stream closed before first event", 502, heartbeat.stop(), options.Stream)
+			return
+		}
+	}
 	startedResponse := heartbeat.stop()
 	if !startedResponse {
 		w.Header().Set("Cache-Control", "no-store")
@@ -633,8 +643,7 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	var count usage
 	complete := false
 	var firstToken time.Duration
-	if strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
-		reader := bufio.NewReader(resp.Body)
+	if reader != nil {
 		for {
 			line, e := reader.ReadBytes('\n')
 			if len(line) > 0 {
@@ -766,19 +775,59 @@ func compactTokens(n int64) string {
 	return strings.ReplaceAll(formatted, ".", ",") + suffix
 }
 
-var pageTemplate = template.Must(template.New("page").Funcs(template.FuncMap{
+var pageFunctions = template.FuncMap{
 	"rank":       func(i int) int { return i + 1 },
 	"total":      func(p person) int64 { return p.PromptTokens + p.CompletionTokens },
 	"compact":    compactTokens,
 	"avatarPath": avatarPath,
 	"avatarName": func(i int) string { return avatarNames[i] },
-}).Parse(pageHTML))
+}
+
+type pageTemplateStore struct {
+	mu      sync.Mutex
+	path    string
+	source  string
+	current *template.Template
+}
+
+func (s *pageTemplateStore) load() (*template.Template, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	data, err := os.ReadFile(s.path)
+	if err != nil {
+		if s.current != nil {
+			return s.current, nil
+		}
+		return nil, err
+	}
+	if string(data) == s.source && s.current != nil {
+		return s.current, nil
+	}
+	t, err := template.New("page").Funcs(pageFunctions).Parse(string(data))
+	if err != nil {
+		if s.current != nil {
+			log.Printf("page template reload: %v", err)
+			return s.current, nil
+		}
+		return nil, err
+	}
+	s.source, s.current = string(data), t
+	return t, nil
+}
+
+var pageTemplates = pageTemplateStore{path: "web/page.html"}
 
 func page(w http.ResponseWriter, data any) {
+	t, err := pageTemplates.load()
+	if err != nil {
+		log.Printf("page template: %v", err)
+		http.Error(w, "page unavailable", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
-	if err := pageTemplate.Execute(w, data); err != nil {
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+	if err := t.Execute(w, data); err != nil {
 		log.Printf("page: %v", err)
 	}
 }

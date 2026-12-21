@@ -1,12 +1,12 @@
 [Unit]
-Description=SmallTide idle and on-demand proxy
-After=network-online.target smalltide-qwen4.service
-Wants=network-online.target smalltide-qwen4.service
+Description=Strata idle and on-demand proxy
+After=network-online.target strata-qwen4.service
+Wants=network-online.target strata-qwen4.service
 RequiresMountsFor=/opt/qwen4
 
 [Service]
 Type=simple
-ExecStart=/opt/qwen4/smalltide-idle
+ExecStart=/opt/qwen4/strata-idle
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true

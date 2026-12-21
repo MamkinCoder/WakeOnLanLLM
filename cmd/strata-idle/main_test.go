@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -50,6 +51,13 @@ func TestIdleWaitsForRequestsAndStartsAgain(t *testing.T) {
 
 func TestHealthDoesNotWakeModelAndStreamsPassThrough(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != r.Context().Value(http.LocalAddrContextKey).(net.Addr).String() || r.Header.Get("Authorization") != "" {
+			t.Error("wrong upstream identity")
+		}
+		if r.URL.Path == "/metrics" {
+			io.WriteString(w, `{"live":{"state":"idle"},"requests":[{"prompt":"private","decode_tok_s":47},{"decode_tok_s":99}]}`)
+			return
+		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		io.WriteString(w, "data: first\n\n")
 		w.(http.Flusher).Flush()
@@ -65,12 +73,15 @@ func TestHealthDoesNotWakeModelAndStreamsPassThrough(t *testing.T) {
 	if w.Code != 200 || starts.Load() != 0 {
 		t.Fatal("health check woke model")
 	}
-	for _, path := range []string{"/v1/tide/stats", "/expert-map", "/v1/expert-map"} {
-		w = httptest.NewRecorder()
-		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-		if w.Code != 200 || starts.Load() != 0 {
-			t.Fatalf("%s woke model", path)
-		}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/strata/stats", nil))
+	if w.Code != 200 || starts.Load() != 0 || strings.Contains(w.Body.String(), "private") || strings.Contains(w.Body.String(), "99") || !strings.Contains(w.Body.String(), "47") {
+		t.Fatal(w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/metrics", nil))
+	if w.Code != 404 || starts.Load() != 0 {
+		t.Fatal("unexpected proxy access")
 	}
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{}`)))

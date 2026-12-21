@@ -10,8 +10,8 @@ import (
 
 func TestLabStatsAndOffline(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/v1/tide/stats" {
-			fmt.Fprint(w, `{"vram_resident_experts":123,"private":"secret"}`)
+		if r.URL.Path == "/strata/stats" {
+			fmt.Fprint(w, `{"live":{"state":"reading"},"engine":{"expert_slots":123,"private":"secret"},"requests":[{"prompt":"secret"}]}`)
 			return
 		}
 		if r.URL.Path != "/stats" {
@@ -26,7 +26,7 @@ func TestLabStatsAndOffline(t *testing.T) {
 	g.db.People[0].BiggestPrompt = 120001
 	w := httptest.NewRecorder()
 	g.labStats(w, httptest.NewRequest("GET", "/lab/stats", nil))
-	if !strings.Contains(w.Body.String(), `"online":true`) || !strings.Contains(w.Body.String(), `"vram_resident_experts":123`) || !strings.Contains(w.Body.String(), `"active":1`) || !strings.Contains(w.Body.String(), `"requests":3`) || !strings.Contains(w.Body.String(), `"biggest_prompt":120001`) || strings.Contains(w.Body.String(), "secret") {
+	if !strings.Contains(w.Body.String(), `"online":true`) || !strings.Contains(w.Body.String(), `"expert_slots":123`) || !strings.Contains(w.Body.String(), `"active":1`) || !strings.Contains(w.Body.String(), `"requests":3`) || !strings.Contains(w.Body.String(), `"biggest_prompt":120001`) || strings.Contains(w.Body.String(), "secret") {
 		t.Fatalf("bad response: %s", w.Body.String())
 	}
 	upstream.Close()

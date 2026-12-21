@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -19,6 +20,41 @@ import (
 	"testing"
 	"time"
 )
+
+func TestPageTemplateReloadKeepsLastValidVersion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "page.html")
+	store := pageTemplateStore{path: path}
+	write := func(content string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(want string) {
+		t.Helper()
+		tmpl, err := store.load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		if err := tmpl.Execute(&out, nil); err != nil {
+			t.Fatal(err)
+		}
+		if out.String() != want {
+			t.Fatalf("got %q, want %q", out.String(), want)
+		}
+	}
+	write("first")
+	check("first")
+	write("second")
+	check("second")
+	write("{{invalid")
+	check("second")
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	check("second")
+}
 
 func TestCompactTokens(t *testing.T) {
 	for _, tt := range []struct {
@@ -74,7 +110,7 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js?v=wake-2\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=smalltide-3\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=strata-1\" defer></script>") {
 		t.Fatal("versioned lab script missing from home page")
 	}
 	groups := strings.Split(w.Body.String(), `<section class="price-group">`)

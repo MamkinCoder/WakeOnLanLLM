@@ -1,0 +1,18 @@
+[Unit]
+Description=Strata Qwen4 Unbound Ultra
+After=local-fs.target
+RequiresMountsFor=/home/ya/strata
+Conflicts=qwen4-llama.service smalltide-qwen4.service
+
+[Service]
+Type=simple
+User=ya
+Group=ya
+WorkingDirectory=/home/ya/strata/control
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/ya/strata/control/python/bin/python3 serve/server.py --engine strata --config /home/ya/strata/ultra.json --host 127.0.0.1 --port 8083 --parallel 2 --offline
+LimitMEMLOCK=infinity
+NoNewPrivileges=true
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60

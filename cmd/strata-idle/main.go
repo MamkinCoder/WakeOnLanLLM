@@ -12,6 +12,8 @@ import (
 	"os/exec"
 	"sync"
 	"time"
+
+	"github.com/MamkinCoder/WakeOnLanLLM/internal/strata"
 )
 
 type controller struct {
@@ -74,7 +76,7 @@ func (c *controller) shutdownIfIdle(now time.Time, idle time.Duration) error {
 }
 
 func systemctl(ctx context.Context, action string) error {
-	return exec.CommandContext(ctx, "/usr/bin/systemctl", action, "smalltide-qwen4.service").Run()
+	return exec.CommandContext(ctx, "/usr/bin/systemctl", action, "strata-qwen4.service").Run()
 }
 
 func waitReady(ctx context.Context, client *http.Client, target string) error {
@@ -99,7 +101,11 @@ func waitReady(ctx context.Context, client *http.Client, target string) error {
 }
 
 func handler(c *controller, target *url.URL) http.Handler {
-	proxy := httputil.NewSingleHostReverseProxy(target)
+	metricsClient := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	proxy := &httputil.ReverseProxy{Rewrite: func(req *httputil.ProxyRequest) {
+		req.SetURL(target)
+		req.Out.Header.Del("Authorization")
+	}}
 	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
 		log.Printf("model proxy: %v", err)
 		http.Error(w, "model unavailable", http.StatusBadGateway)
@@ -115,37 +121,60 @@ func handler(c *controller, target *url.URL) http.Handler {
 			w.Write([]byte(`{"object":"list","data":[{"id":"qwen4-35b-a3b","object":"model","owned_by":"qwen"}]}`))
 			return
 		}
-		if r.URL.Path != "/v1/tide/stats" && r.URL.Path != "/expert-map" && r.URL.Path != "/v1/expert-map" {
-			ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
-			err := c.begin(ctx)
-			cancel()
+		if r.Method == http.MethodGet && r.URL.Path == "/strata/stats" {
+			req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, target.String()+"/metrics", nil)
 			if err != nil {
-				if !errors.Is(err, context.Canceled) {
-					log.Printf("model startup: %v", err)
-				}
-				http.Error(w, "model unavailable", http.StatusServiceUnavailable)
+				w.WriteHeader(503)
 				return
 			}
-			defer c.end()
+			resp, err := metricsClient.Do(req)
+			if err != nil {
+				w.WriteHeader(503)
+				return
+			}
+			defer resp.Body.Close()
+			m, ok := strata.Read(resp.Body)
+			if !ok || resp.StatusCode != 200 {
+				w.WriteHeader(503)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(m)
+			return
 		}
+		if r.Method != http.MethodPost || (r.URL.Path != "/v1/chat/completions" && r.URL.Path != "/v1/completions") {
+			http.NotFound(w, r)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
+		err := c.begin(ctx)
+		cancel()
+		if err != nil {
+			if !errors.Is(err, context.Canceled) {
+				log.Printf("model startup: %v", err)
+			}
+			http.Error(w, "model unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		defer c.end()
 		proxy.ServeHTTP(w, r)
 	})
 }
 
 func main() {
 	idle := 20 * time.Minute
-	if value := os.Getenv("SMALLTIDE_IDLE_TIMEOUT"); value != "" {
+	if value := os.Getenv("STRATA_IDLE_TIMEOUT"); value != "" {
 		parsed, err := time.ParseDuration(value)
 		if err != nil || parsed <= 0 {
-			log.Fatal("invalid SMALLTIDE_IDLE_TIMEOUT")
+			log.Fatal("invalid STRATA_IDLE_TIMEOUT")
 		}
 		idle = parsed
 	}
 	shutdownIdle := 40 * time.Minute
-	if value := os.Getenv("SMALLTIDE_SHUTDOWN_IDLE_TIMEOUT"); value != "" {
+	if value := os.Getenv("STRATA_SHUTDOWN_IDLE_TIMEOUT"); value != "" {
 		parsed, err := time.ParseDuration(value)
 		if err != nil || parsed <= 0 {
-			log.Fatal("invalid SMALLTIDE_SHUTDOWN_IDLE_TIMEOUT")
+			log.Fatal("invalid STRATA_SHUTDOWN_IDLE_TIMEOUT")
 		}
 		shutdownIdle = parsed
 	}

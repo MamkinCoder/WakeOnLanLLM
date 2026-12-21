@@ -19,12 +19,14 @@ func TestWaitingResponseKeepsConnectionAlive(t *testing.T) {
 			if r.URL.Path == "/health" {
 				return
 			}
-			time.Sleep(50 * time.Millisecond)
 			if stream {
 				w.Header().Set("Content-Type", "text/event-stream")
+				w.(http.Flusher).Flush()
+				time.Sleep(65 * time.Millisecond)
 				fmt.Fprint(w, "data: [DONE]\n\n")
 			} else {
 				w.Header().Set("Content-Type", "application/json")
+				time.Sleep(50 * time.Millisecond)
 				fmt.Fprint(w, `{"choices":[],"usage":{"prompt_tokens":1,"completion_tokens":1}}`)
 			}
 		}))
@@ -38,7 +40,7 @@ func TestWaitingResponseKeepsConnectionAlive(t *testing.T) {
 			t.Fatalf("stream=%t: status %d", stream, w.Code)
 		}
 		if stream {
-			if !strings.Contains(w.Body.String(), ": waiting for model\n\n") || !strings.Contains(w.Body.String(), "data: [DONE]") {
+			if strings.Count(w.Body.String(), ": waiting for model\n\n") < 2 || !strings.Contains(w.Body.String(), "data: [DONE]") {
 				t.Fatalf("stream response: %q", w.Body.String())
 			}
 		} else if !strings.HasPrefix(w.Body.String(), " \n") || !json.Valid(w.Body.Bytes()) {
