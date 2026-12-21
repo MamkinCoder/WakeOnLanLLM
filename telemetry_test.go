@@ -36,3 +36,21 @@ func TestLabStatsAndOffline(t *testing.T) {
 		t.Fatalf("offline response: %s", w.Body.String())
 	}
 }
+
+func TestStrataAssets(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /lab/strata/{file}", monitorAsset)
+	for _, file := range []string{"monitor.html", "monitor.js", "experts.js", "monitor.css", "sprite.svg", "LICENSE.txt", "settings", "app.js"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", "/lab/strata/"+file, nil))
+		if file == "settings" || file == "app.js" {
+			if w.Code != 404 {
+				t.Fatal(file, w.Code)
+			}
+			continue
+		}
+		if w.Code != 200 || w.Body.Len() == 0 || !strings.Contains(w.Header().Get("Content-Security-Policy"), "frame-ancestors 'self'") {
+			t.Fatal(file, w.Code)
+		}
+	}
+}

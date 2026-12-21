@@ -34,6 +34,8 @@ config = {
     "arch": setup.QWEN4_FAMILIES[qwen.FAMILY]["arch"],
     "lib_dirs": [str(engine)],
     "log": str(root / "engine.log"),
+    "expert_profile_save": str(root / "learned.bin"),
+    "expert_profile_save_every": 1,
     "port": 8083,
     "host": "127.0.0.1",
     "backend": "hip",

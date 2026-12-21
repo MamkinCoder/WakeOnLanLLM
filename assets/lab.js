@@ -54,6 +54,16 @@ if(lab){
       dialog.showModal()
     })
   }
+  const monitor=document.querySelector('#strata-dialog')
+  const frame=monitor.querySelector('iframe')
+  document.querySelector('#open-monitor').addEventListener('click',()=>{
+    frame.src='/lab/strata/monitor.html?'+(matchMedia(document.querySelector('#dark-theme').media).matches?'dark':'light')
+    monitor.showModal()
+  })
+  monitor.addEventListener('close',()=>frame.removeAttribute('src'))
+  window.addEventListener('message',event=>{
+    if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data==='close-strata')monitor.close()
+  })
   let busy=false
   async function refresh(){
     if(document.hidden||busy)return

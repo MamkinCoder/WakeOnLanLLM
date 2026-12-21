@@ -121,8 +121,12 @@ func handler(c *controller, target *url.URL) http.Handler {
 			w.Write([]byte(`{"object":"list","data":[{"id":"qwen4-35b-a3b","object":"model","owned_by":"qwen"}]}`))
 			return
 		}
-		if r.Method == http.MethodGet && r.URL.Path == "/strata/stats" {
-			req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, target.String()+"/metrics", nil)
+		if r.Method == http.MethodGet && (r.URL.Path == "/strata/stats" || r.URL.Path == "/strata/monitor" || r.URL.Path == "/strata/heat") {
+			endpoint := "/metrics"
+			if r.URL.Path == "/strata/heat" {
+				endpoint = "/api/expert-heat"
+			}
+			req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, target.String()+endpoint, nil)
 			if err != nil {
 				w.WriteHeader(503)
 				return
@@ -133,7 +137,16 @@ func handler(c *controller, target *url.URL) http.Handler {
 				return
 			}
 			defer resp.Body.Close()
-			m, ok := strata.Read(resp.Body)
+			var m any
+			var ok bool
+			switch r.URL.Path {
+			case "/strata/monitor":
+				m, ok = strata.Monitor(resp.Body)
+			case "/strata/heat":
+				m, ok = strata.ReadHeat(resp.Body)
+			default:
+				m, ok = strata.Read(resp.Body)
+			}
 			if !ok || resp.StatusCode != 200 {
 				w.WriteHeader(503)
 				return

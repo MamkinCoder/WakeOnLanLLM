@@ -88,3 +88,48 @@ func (g *gateway) upstreamRead(r *http.Request, path string, limit int64) ([]byt
 	}
 	return body, nil
 }
+
+func monitorAsset(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("file")
+	switch name {
+	case "monitor.html", "monitor.js", "experts.js", "monitor.css", "sprite.svg", "LICENSE.txt":
+	default:
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	http.ServeFile(w, r, "assets/strata/"+name)
+}
+
+func (g *gateway) monitor(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	if g.isGaming() {
+		w.WriteHeader(503)
+		return
+	}
+	heat := r.URL.Path == "/lab/strata/api/expert-heat"
+	path := "/strata/monitor"
+	if heat {
+		path = "/strata/heat"
+	}
+	body, err := g.upstreamRead(r, path, 128<<10)
+	if err != nil {
+		w.WriteHeader(503)
+		return
+	}
+	var out any
+	var ok bool
+	if heat {
+		out, ok = strata.ReadHeat(bytes.NewReader(body))
+	} else {
+		out, ok = strata.Monitor(bytes.NewReader(body))
+	}
+	if !ok {
+		w.WriteHeader(502)
+		return
+	}
+	json.NewEncoder(w).Encode(out)
+}
