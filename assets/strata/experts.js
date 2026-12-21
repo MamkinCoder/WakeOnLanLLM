@@ -22,10 +22,9 @@
     return {layer: Math.min(layers - 1, Math.floor(y / (h / layers))), expert: Math.min(experts - 1, Math.floor(x / (w / experts)))};
   }
   function savedLine(h, timeStr) {
-    const every = h.every_min;
-    if (h.saved_at == null) return every > 0 ? `It saves every ${every} minutes and when it stops.` : "";
+    if (h.saved_at == null) return "Рейтинг ещё не сохранён.";
     const at = timeStr(h.saved_at * 1000);
-    return every > 0 ? `Saved by the engine at ${at}. It saves every ${every} minutes and when it stops.` : `Saved by the engine at ${at}.`;
+    return `Снимок профиля на ${at}. До первого сохранения Strata показывает исходный рейтинг модели.`;
   }
   function tipFor(h, cell) {
     if (!cell) return "";
