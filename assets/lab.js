@@ -64,14 +64,57 @@ if(lab){
   window.addEventListener('message',event=>{
     if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data==='close-strata')monitor.close()
   })
+  const choices=[...lab.querySelectorAll('[data-mode]')]
+  const modeState=lab.querySelector('#mode-state')
+  const labels={compact:'Compact',balanced:'Balanced',ultra:'Ultra'}
+  let revision=0,posting=false
+  function renderMode(data){
+    const {selected,current}=data.mode
+    const pending=selected!==current
+    const cooldown=data.cooldown||0
+    for(const button of choices){
+      const chosen=button.dataset.mode===selected
+      button.setAttribute('aria-pressed',String(chosen))
+      button.disabled=chosen||posting||cooldown>0||data.switching
+    }
+    lab.querySelector('#monitor-mode').textContent=' · '+labels[current]
+    let text='Выбран '+labels[selected]
+    if(data.mode_error)text='Не удалось переключить. Остался '+labels[current]
+    else if(pending){
+      if(!data.online)text=labels[selected]+' при запуске ПК'
+      else if(data.active)text=labels[current]+' → '+labels[selected]+' после ответа'
+      else text='Загружаем '+labels[selected]+'…'
+    }else if(cooldown)text+=' · смена через '+cooldown+' с'
+    modeState.textContent=text
+  }
+  for(const button of choices)button.addEventListener('click',async()=>{
+    if(posting||button.disabled)return
+    posting=true
+    revision++
+    choices.forEach(b=>b.disabled=true)
+    modeState.textContent='Сохраняем выбор…'
+    try{
+      const response=await fetch('/lab/mode',{method:'POST',headers:{'X-Lab-Mode':button.dataset.mode}})
+      if(!response.ok)throw new Error(response.status)
+      const mode=await response.json()
+      renderMode({mode,online:true})
+    }catch(error){
+      modeState.textContent=error.message==='429'?'Подожди минуту перед сменой режима':'Не удалось сохранить выбор'
+    }finally{
+      posting=false
+      refresh()
+    }
+  })
   let busy=false
   async function refresh(){
     if(document.hidden||busy)return
     busy=true
+    const version=revision
     try{
       const response=await fetch('/lab/stats',{cache:'no-store'})
       if(!response.ok)throw new Error('unavailable')
       const data=await response.json()
+      if(!posting&&version===revision&&data.mode)renderMode(data)
       status.textContent=data.online?'Датчики на связи':'Датчики ПК недоступны'
       const pc=data.pc||{}
       set('gpu',Number.isFinite(pc.gpu_busy)?format(pc.gpu_busy)+'%':'—')

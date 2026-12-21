@@ -131,3 +131,30 @@ func TestShutdownWaitsForRequestsAndDesktop(t *testing.T) {
 		t.Fatal("shutdown before 40 minutes")
 	}
 }
+
+func TestSwitchSafety(t *testing.T) {
+	for _, tc := range []struct {
+		body string
+		idle bool
+	}{
+		{`{}`, false},
+		{`{"live":{"running":1,"outside_slots":1,"queued":0,"waiting":0,"admitting":0}}`, false},
+		{`{"live":{"running":0,"queued":0,"waiting":0,"admitting":0}}`, true},
+	} {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, tc.body) }))
+		if engineIdle(s.Client(), s.URL) != tc.idle {
+			t.Error(tc.body)
+		}
+		s.Close()
+	}
+	c := &controller{active: 1}
+	for mode, code := range map[string]int{"balanced": 409, "../../bad": 400} {
+		r := httptest.NewRequest("POST", "/strata/mode", nil)
+		r.Header.Set("X-Lab-Mode", mode)
+		w := httptest.NewRecorder()
+		c.selectMode(w, r, nil, "")
+		if w.Code != code {
+			t.Error(w.Code)
+		}
+	}
+}

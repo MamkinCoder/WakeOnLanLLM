@@ -111,6 +111,10 @@ func handler(c *controller, target *url.URL) http.Handler {
 		http.Error(w, "model unavailable", http.StatusBadGateway)
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" && r.URL.Path == "/strata/mode" {
+			c.selectMode(w, r, metricsClient, target.String())
+			return
+		}
 		if r.URL.Path == "/health" {
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(map[string]string{"status": "ok", "model": "qwen4-35b-a3b"})

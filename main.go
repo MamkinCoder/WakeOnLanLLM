@@ -68,7 +68,8 @@ type activePerson struct {
 }
 
 type database struct {
-	People []*person `json:"people"`
+	Mode   modelChoice `json:"mode"`
+	People []*person   `json:"people"`
 }
 
 type usage struct {
@@ -80,29 +81,30 @@ type usage struct {
 }
 
 type gateway struct {
-	mu             sync.Mutex
-	db             database
-	dataPath       string
-	password       string
-	stateSecret    string
-	upstream       *url.URL
-	client         *http.Client
-	probe          *http.Client
-	slots          chan struct{}
-	queued         atomic.Int64
-	waking         atomic.Int64
-	lastRate       float64
-	lastFirstToken float64
-	wakeMu         sync.Mutex
-	lastWake       time.Time
-	pendingWake    time.Time
-	wakeClaimed    bool
-	mac            net.HardwareAddr
-	broadcast      string
-	stateMu        sync.Mutex
-	gamingUntil    time.Time
-	failedMu       sync.Mutex
-	failed         map[string][]time.Time
+	switching, modeError bool
+	mu                   sync.Mutex
+	db                   database
+	dataPath             string
+	password             string
+	stateSecret          string
+	upstream             *url.URL
+	client               *http.Client
+	probe                *http.Client
+	slots                chan struct{}
+	queued               atomic.Int64
+	waking               atomic.Int64
+	lastRate             float64
+	lastFirstToken       float64
+	wakeMu               sync.Mutex
+	lastWake             time.Time
+	pendingWake          time.Time
+	wakeClaimed          bool
+	mac                  net.HardwareAddr
+	broadcast            string
+	stateMu              sync.Mutex
+	gamingUntil          time.Time
+	failedMu             sync.Mutex
+	failed               map[string][]time.Time
 }
 
 func main() {
@@ -158,6 +160,13 @@ func main() {
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /status", g.status)
 	mux.HandleFunc("GET /lab/stats", g.labStats)
+	mux.HandleFunc("POST /lab/mode", g.selectMode)
+	go func() {
+		for {
+			g.syncMode()
+			time.Sleep(5 * time.Second)
+		}
+	}()
 	mux.HandleFunc("GET /lab/strata/metrics", g.monitor)
 	mux.HandleFunc("GET /lab/strata/api/expert-heat", g.monitor)
 	mux.HandleFunc("GET /lab/strata/{file}", monitorAsset)
@@ -595,6 +604,10 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { <-g.slots }()
 	if err := g.waitReady(r.Context()); err != nil {
+		writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
+		return
+	}
+	if err := g.waitMode(r.Context()); err != nil {
 		writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
 		return
 	}

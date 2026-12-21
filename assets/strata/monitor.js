@@ -396,8 +396,8 @@ async function refreshMonitor() {
   try {
     const response = await fetch("metrics", {cache: "no-store"});
     if (!response.ok) throw new Error("offline");
-    const {engine, hardware, hardware_static, live, history, totals, requests, conversation_cache} = await response.json();
-    engine.model = "Qwen4 Unbound Ultra";
+    const {mode, engine, hardware, hardware_static, live, history, totals, requests, conversation_cache} = await response.json();
+    engine.model = "Qwen4 Unbound" + (mode ? " · " + mode[0].toUpperCase() + mode.slice(1) : "");
     requests.forEach(r => { r.id = r.time; });
     renderMonitor(live, hardware, hardware_static, engine, history, requests[0], requests, totals, requests.length);
     renderConvCache(conversation_cache);

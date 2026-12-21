@@ -28,9 +28,10 @@ func (g *gateway) labStats(w http.ResponseWriter, r *http.Request) {
 		}
 		active += p.Active
 	}
+	mode, switching, failed := g.choice(), g.switching, g.modeError
 	rate := g.lastRate
 	g.mu.Unlock()
-	result := map[string]any{"active": active, "queued": g.queued.Load(), "requests": requests, "prompt_tokens": prompt, "completion_tokens": completion, "biggest_prompt": biggest, "last_rate": rate, "online": false}
+	result := map[string]any{"cooldown": max(int64(0), mode.Changed+60-time.Now().Unix()), "mode": mode, "switching": switching, "mode_error": failed, "active": active, "queued": g.queued.Load(), "requests": requests, "prompt_tokens": prompt, "completion_tokens": completion, "biggest_prompt": biggest, "last_rate": rate, "online": false}
 	if !g.isGaming() {
 		address := os.Getenv("PC_STATS_URL")
 		if address == "" {
@@ -125,7 +126,13 @@ func (g *gateway) monitor(w http.ResponseWriter, r *http.Request) {
 	if heat {
 		out, ok = strata.ReadHeat(bytes.NewReader(body))
 	} else {
-		out, ok = strata.Monitor(bytes.NewReader(body))
+		m, valid := strata.Monitor(bytes.NewReader(body))
+		if valid {
+			g.mu.Lock()
+			m["mode"] = g.choice().Current
+			g.mu.Unlock()
+		}
+		out, ok = m, valid
 	}
 	if !ok {
 		w.WriteHeader(502)
