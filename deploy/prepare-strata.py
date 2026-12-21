@@ -1,5 +1,6 @@
 import json
 import sys
+import subprocess
 from pathlib import Path
 
 root = Path.cwd()
@@ -17,6 +18,9 @@ tokenizer = {name: folder / "tokenizer" / name for name in qwen.HF_DIR_LAYOUT}
 for path in [model, table, mtp, vision, *tokenizer.values(), engine / "strata", engine / "strata-vision"]:
     if not path.is_file():
         sys.exit(f"Missing {path}")
+geometry = subprocess.check_output([engine / "strata", "--geometry"], text=True).strip()
+if geometry != "q4_lite":
+    sys.exit(f"Expected q4_lite, got {geometry}")
 paths = qwen.main_paths(folder, "Ultra")
 prepared = setup.qwen4_main_prepare(paths, model, table, tokenizer, mtp, vision, build="Ultra")
 if not all(prepared[key] for key in ("ok", "vision_ok", "mtp_ok")):
@@ -29,6 +33,7 @@ config = {
     "model_name": "qwen4-35b-a3b",
     "arch": setup.QWEN4_FAMILIES[qwen.FAMILY]["arch"],
     "lib_dirs": [str(engine)],
+    "log": str(root / "engine.log"),
     "port": 8083,
     "host": "127.0.0.1",
     "backend": "hip",

@@ -10,7 +10,7 @@ For chat requests, the gateway maps reasoning effort aliases `minimal` to `low`,
 
 ## Strata on Arch
 
-Use [Strata v0.2.37](https://github.com/Niko1221/Strata/releases/tag/v0.2.37) on the RX 9060 XT. Extract the Linux x86_64 Control 0.1.89 archive to `~/strata/control` and the Linux HIP rx9070 main engine 0.1.84 from its release feed to `~/strata/engine`. Verify both SHA-256 digests against the feed. This package includes gfx1200 and its own ROCm libraries.
+Use [Strata v0.2.37](https://github.com/Niko1221/Strata/releases/tag/v0.2.37) on the RX 9060 XT. Extract the Linux x86_64 Control 0.1.89 archive to `~/strata/control` and the matching `strata-q4-lite-0.1.89-linux-x86_64-hip-rx9070.tar.gz` to `~/strata/engine`. Verify both SHA-256 digests against the release. Check that `~/strata/engine/strata --geometry` reports `q4_lite`. The generic engine reports `flash_next` and cannot read the v6 expert pack. This package includes gfx1200 and its own ROCm libraries.
 
 Download [Unbound v2.0](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-Strata/tree/89c3b939f620593460cd323ee0dc27c35b1536e0) to `~/strata/unbound`. Keep Ultra, PLE-Q4, MTP, Vision and the tokenizer directory. The generated engine pack references the original Ultra file. Keep both. Copy `deploy/prepare-strata.py` to `~/strata/` and run `cd ~/strata && control/python/bin/python3 prepare-strata.py` as the model user.
 
