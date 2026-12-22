@@ -110,11 +110,14 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js?v=wake-2\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=modes-4\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=modes-5\" defer></script>") {
 		t.Fatal("versioned lab script missing from home page")
 	}
 	if !strings.Contains(w.Body.String(), `data-mode="nemochonk"`) {
 		t.Fatal("missing NemoChonk mode")
+	}
+	if !strings.Contains(w.Body.String(), `data-mode="inkling"`) {
+		t.Fatal("missing Inkling mode")
 	}
 	groups := strings.Split(w.Body.String(), `<section class="price-group">`)
 	if len(groups) != 4 {

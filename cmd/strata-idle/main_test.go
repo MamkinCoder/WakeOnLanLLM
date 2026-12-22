@@ -153,7 +153,7 @@ func TestSwitchSafety(t *testing.T) {
 		s.Close()
 	}
 	c := &controller{active: 1}
-	for mode, code := range map[string]int{"balanced": 409, "nemochonk": 409, "../../bad": 400} {
+	for mode, code := range map[string]int{"balanced": 409, "nemochonk": 409, "inkling": 409, "../../bad": 400} {
 		r := httptest.NewRequest("POST", "/strata/mode", nil)
 		r.Header.Set("X-Lab-Mode", mode)
 		w := httptest.NewRecorder()

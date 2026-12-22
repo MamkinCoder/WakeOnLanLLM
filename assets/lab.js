@@ -66,7 +66,7 @@ if(lab){
   })
   const choices=[...lab.querySelectorAll('[data-mode]')]
   const modeState=lab.querySelector('#mode-state')
-  const labels={compact:'Compact',balanced:'Balanced',ultra:'Ultra',nemochonk:'NemoChonk'}
+  const labels={compact:'Compact',balanced:'Balanced',ultra:'Ultra',nemochonk:'NemoChonk',inkling:'Inkling SQ-15'}
   let revision=0,posting=false
   function renderMode(data){
     const {selected,current}=data.mode
@@ -80,7 +80,7 @@ if(lab){
       button.setAttribute('aria-pressed',String(chosen))
       button.disabled=chosen||posting||cooldown>0||data.switching
     }
-    lab.querySelector('#monitor-mode').textContent=current==='nemochonk'?'NemoChonk 95B · Heretic':(current==='ultra'?'Qwen4 Unbound':'Qwen4 Heretic v3')+' · '+labels[current]
+    lab.querySelector('#monitor-mode').textContent=current==='inkling'?'Inkling 2 Mini · SQ-15':current==='nemochonk'?'NemoChonk 95B · Heretic':(current==='ultra'?'Qwen4 Unbound':'Qwen4 Heretic v3')+' · '+labels[current]
     let text='Выбран '+labels[selected]
     if(data.mode_error)text='Не удалось переключить. Остался '+labels[current]
     else if(pending){

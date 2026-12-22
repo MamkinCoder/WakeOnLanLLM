@@ -18,6 +18,8 @@ Build the idle proxy with `GOOS=linux GOARCH=amd64 go build -o strata-idle ./cmd
 
 The gateway reads filtered counters from `/strata/stats`. Health, model listing and telemetry never start the model or extend its idle timer. Check `/health` on port 8083 for the loaded model and port 8081 for the idle proxy. Compact, Balanced and Ultra request 524,288 tokens (512K) with INT8 KV. NemoChonk stays at 262,144 tokens (256K). This does not guarantee two full contexts fit simultaneously.
 
+For Inkling 2 Mini, put the SC117 abliterated SQ-15 pack, Vision shard, strata-tokenizer/, dflash2.safetensors and installed HIP engine components/ in ~/strata/inkling-sc117/. Run `python /path/to/deploy/prepare-inkling.py` from `~/strata`. The preset uses 256K context, FP8 KV and DFlash 2. The public model ID stays the same across modes.
+
 For NemoChonk, place the Heretic Compact pack, DMTP5 and Vision shards, prepared `tokenizer-serve/` and HIP engine under `~/strata/nemochonk-heretic/`. Run `python /path/to/deploy/prepare-nemochonk.py` from `~/strata`. This preset uses 12 CPU threads, 19 GiB of expert RAM, 262,144 tokens of context and GPU image encoding. Start a fresh session when switching families.
 
 Anyone can select a shared pack once per minute via the lab. The Pi persists the choice, waits for running jobs, and applies it through the private idle controller. Changing packs clears the model context cache. Switching never wakes a sleeping machine. The API name stays `qwen4-35b-a3b`.

@@ -31,7 +31,7 @@ func TestModeSelection(t *testing.T) {
 		g.selectMode(w, r)
 		return w.Code
 	}
-	if choose("../ultra", "") != 400 || choose("balanced", "cross-site") != 400 || choose("balanced", "same-origin") != 200 || choose("ultra", "") != 429 {
+	if choose("../ultra", "") != 400 || choose("balanced", "cross-site") != 400 || choose("balanced", "same-origin") != 200 || choose("inkling", "") != 429 {
 		t.Fatal("validation or cooldown")
 	}
 	g2 := &gateway{dataPath: g.dataPath}
