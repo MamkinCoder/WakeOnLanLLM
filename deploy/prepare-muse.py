@@ -3,7 +3,9 @@ from pathlib import Path
 
 root = Path.cwd()
 folder = root / "muse"
-engine = folder / "engine" / "strata-glimmer"
+runtime = folder / "engine"
+hip_vision = root / "muse-fast/release/strata-glimmer"
+engine = hip_vision if hip_vision.is_file() else runtime / "strata-glimmer"
 weights = Path("/mnt/models/muse-atomic")
 model = weights / "Muse-Glimmer-1.5-30B-Uncensored-IQ3_S.gguf"
 draft = weights / "dflash-Muse-Glimmer-1.5-30B-Q4_0.gguf"
@@ -14,13 +16,14 @@ for path in [engine, model, draft, vision, root / "control/serve/muse_kind.py"]:
 config = {
     "exe": str(engine),
     "args": ["--model", str(model), "--ctx", "131072", "--parallel", "1", "--kv", "auto",
-             "--draft", str(draft), "--mmproj", str(vision), "--vision-mode", "cpu"],
+             "--draft", str(draft), "--mmproj", str(vision), "--vision-mode",
+             "gpu" if engine == hip_vision else "cpu"],
     "cwd": str(root / "control"),
     "tokenizer": str(folder / "tokenizer"),
     "model_name": "qwen4-35b-a3b",
     "arch": "muse-glimmer",
     "log": str(folder / "run.log"),
-    "lib_dirs": [str(engine.parent)],
+    "lib_dirs": [str(runtime)],
     "port": 8083,
     "host": "127.0.0.1",
     "backend": "hip",
