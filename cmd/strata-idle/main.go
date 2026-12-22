@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -19,6 +20,8 @@ import (
 type controller struct {
 	mu          sync.Mutex
 	active      int
+	lastRestart time.Time
+	restart     func(context.Context) error
 	last        time.Time
 	start       func(context.Context) error
 	poweroff    func() error
@@ -96,6 +99,10 @@ func handler(c *controller, target *url.URL) http.Handler {
 		http.Error(w, "model unavailable", http.StatusBadGateway)
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" && r.URL.Path == "/strata/restart" {
+			c.restartStrata(w, r)
+			return
+		}
 		if r.Method == "POST" && r.URL.Path == "/strata/mode" {
 			c.selectMode(w, r, metricsClient, target.String())
 			return
@@ -181,6 +188,12 @@ func main() {
 		}
 		return waitReady(ctx, client, target.String())
 	}
+	c.restart = func(ctx context.Context) error {
+		if err := systemctl(ctx, "restart"); err != nil {
+			return err
+		}
+		return waitReady(ctx, client, target.String())
+	}
 	c.poweroff = func() error { return exec.Command("/usr/bin/systemctl", "poweroff").Run() }
 	watcher := &desktopWatcher{activity: make(map[string]*desktopActivity)}
 	c.canPoweroff = watcher.idle
@@ -196,4 +209,33 @@ func main() {
 	}()
 	server := &http.Server{Addr: ":8081", Handler: handler(c, target), ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(server.ListenAndServe())
+}
+
+func (c *controller) restartStrata(w http.ResponseWriter, r *http.Request) {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil || host != "10.77.0.1" || r.Header.Get("X-Lab-Restart") != "confirm" {
+		w.WriteHeader(403)
+		return
+	}
+	if !c.mu.TryLock() {
+		w.WriteHeader(409)
+		return
+	}
+	defer c.mu.Unlock()
+	if time.Since(c.lastRestart) < time.Minute {
+		w.WriteHeader(429)
+		return
+	}
+	c.lastRestart = time.Now()
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
+	defer cancel()
+	log.Printf("Lab restarting Strata with %d active requests", c.active)
+	err = c.restart(ctx)
+	c.last = time.Now()
+	if err != nil {
+		log.Printf("Strata restart: %v", err)
+		w.WriteHeader(503)
+		return
+	}
+	w.WriteHeader(204)
 }

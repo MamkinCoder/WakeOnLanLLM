@@ -124,3 +124,45 @@ func (g *gateway) waitMode(ctx context.Context) error {
 		}
 	}
 }
+
+func (g *gateway) restartStrata(w http.ResponseWriter, r *http.Request) {
+	if !g.checkPassword(w, r) {
+		return
+	}
+	if g.isGaming() {
+		w.WriteHeader(503)
+		return
+	}
+	g.mu.Lock()
+	if g.switching {
+		g.mu.Unlock()
+		w.WriteHeader(409)
+		return
+	}
+	g.switching = true
+	g.mu.Unlock()
+	defer func() { g.mu.Lock(); g.switching = false; g.mu.Unlock() }()
+	ctx, cancel := context.WithTimeout(r.Context(), 105*time.Second)
+	defer cancel()
+	u := *g.upstream
+	u.Path = "/strata/restart"
+	u.RawQuery = ""
+	req, err := http.NewRequestWithContext(ctx, "POST", u.String(), nil)
+	if err != nil {
+		w.WriteHeader(500)
+		return
+	}
+	req.Header.Set("X-Lab-Restart", "confirm")
+	resp, err := g.client.Do(req)
+	if err != nil {
+		w.WriteHeader(503)
+		return
+	}
+	defer resp.Body.Close()
+	switch resp.StatusCode {
+	case 204, 409, 429:
+		w.WriteHeader(resp.StatusCode)
+	default:
+		w.WriteHeader(503)
+	}
+}

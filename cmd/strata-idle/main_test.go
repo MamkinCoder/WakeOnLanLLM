@@ -158,3 +158,22 @@ func TestSwitchSafety(t *testing.T) {
 		}
 	}
 }
+
+func TestRestartWhileBusy(t *testing.T) {
+	calls := 0
+	c := &controller{active: 1, restart: func(context.Context) error { calls++; return nil }}
+	target, _ := url.Parse("http://localhost:8083")
+	h := handler(c, target)
+	send := func(addr, confirm string) int {
+		r := httptest.NewRequest("POST", "/strata/restart", nil)
+		r.RemoteAddr = addr
+		r.Header.Set("X-Lab-Restart", confirm)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	const pi = "10.77.0.1:2345"
+	if send("10.77.0.3:1234", "confirm") != 403 || send(pi, "") != 403 || send(pi, "confirm") != 204 || send(pi, "confirm") != 429 || c.active != 1 || calls != 1 {
+		t.Fatal("restart guards or active count")
+	}
+}

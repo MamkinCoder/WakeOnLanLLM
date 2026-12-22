@@ -161,6 +161,7 @@ func main() {
 	mux.HandleFunc("GET /status", g.status)
 	mux.HandleFunc("GET /lab/stats", g.labStats)
 	mux.HandleFunc("POST /lab/mode", g.selectMode)
+	mux.HandleFunc("POST /lab/restart", g.restartStrata)
 	go func() {
 		for {
 			g.syncMode()
@@ -260,11 +261,11 @@ func endpoint(r *http.Request) string {
 	return scheme + "://" + r.Host + "/v1"
 }
 
-func (g *gateway) register(w http.ResponseWriter, r *http.Request) {
+func (g *gateway) checkPassword(w http.ResponseWriter, r *http.Request) bool {
 	w.Header().Set("Cache-Control", "no-store")
 	if !sameOrigin(r) {
 		http.Error(w, "Нельзя отправить форму с другого сайта", http.StatusForbidden)
-		return
+		return false
 	}
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
 	if forwarded := net.ParseIP(r.Header.Get("CF-Connecting-IP")); forwarded != nil {
@@ -272,16 +273,23 @@ func (g *gateway) register(w http.ResponseWriter, r *http.Request) {
 	}
 	if g.tooManyFailures(ip) {
 		http.Error(w, "Слишком много попыток. Попробуй позже", http.StatusTooManyRequests)
-		return
+		return false
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 2048)
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "Ошибка формы. Проверь поля и попробуй снова", 400)
-		return
+		return false
 	}
-	if subtle.ConstantTimeCompare([]byte(r.FormValue("password")), []byte(g.password)) != 1 {
+	if g.password == "" || subtle.ConstantTimeCompare([]byte(r.PostFormValue("password")), []byte(g.password)) != 1 {
 		g.recordFailure(ip)
 		http.Error(w, "Неверный общий пароль", 403)
+		return false
+	}
+	return true
+}
+
+func (g *gateway) register(w http.ResponseWriter, r *http.Request) {
+	if !g.checkPassword(w, r) {
 		return
 	}
 	name := strings.TrimSpace(r.FormValue("name"))

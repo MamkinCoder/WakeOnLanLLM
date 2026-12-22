@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -61,5 +62,37 @@ func TestModeErrorReverts(t *testing.T) {
 	g.syncMode()
 	if !g.modeError || g.choice().Selected != "compact" {
 		t.Fatal("failed mode still selected")
+	}
+}
+
+func TestRestartStrata(t *testing.T) {
+	var calls atomic.Int32
+	u := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if r.Method != "POST" || r.URL.RequestURI() != "/strata/restart" || r.Header.Get("X-Lab-Restart") != "confirm" || r.ContentLength != 0 {
+			t.Error("wrong restart request")
+		}
+		w.WriteHeader(204)
+	}))
+	defer u.Close()
+	g := testGateway(t, u)
+	send := func(origin, password string) int {
+		r := httptest.NewRequest("POST", "https://lab.test/lab/restart", strings.NewReader("password="+password))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("Origin", origin)
+		w := httptest.NewRecorder()
+		g.restartStrata(w, r)
+		return w.Code
+	}
+	if send("https://other.test", g.password) != 403 || send("https://lab.test", "wrong") != 403 {
+		t.Fatal("missing password or origin guard")
+	}
+	g.switching = true
+	if send("https://lab.test", g.password) != 409 {
+		t.Fatal("switch collision")
+	}
+	g.switching = false
+	if send("https://lab.test", g.password) != 204 || calls.Load() != 1 || g.switching {
+		t.Fatal("restart failed")
 	}
 }

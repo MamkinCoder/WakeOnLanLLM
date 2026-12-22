@@ -64,6 +64,34 @@ if(lab){
   window.addEventListener('message',event=>{
     if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data==='close-strata')monitor.close()
   })
+  const restart=lab.querySelector('#restart-open')
+  const restartDialog=lab.querySelector('#restart-dialog')
+  const form=lab.querySelector('#restart-form')
+  const feedback=lab.querySelector('#restart-status')
+  restart.addEventListener('click',()=>restartDialog.showModal())
+  lab.querySelector('#restart-cancel').addEventListener('click',()=>restartDialog.close())
+  restartDialog.addEventListener('close',()=>form.reset())
+  form.addEventListener('submit',async event=>{
+    event.preventDefault()
+    if(restart.disabled)return
+    const body=new URLSearchParams(new FormData(form))
+    restartDialog.close()
+    restart.disabled=true
+    feedback.textContent='Перезапускаем Strata… Это может занять до двух минут.'
+    try{
+      const response=await fetch('/lab/restart',{method:'POST',body})
+      feedback.textContent=({
+        204:'Strata снова на связи. Можно повторить запрос.',
+        403:'Проверь общий пароль лаборатории.',
+        409:'Сейчас идёт смена модели или перезапуск. Попробуй позже.',
+        429:'Слишком много попыток. Попробуй позже.'
+      })[response.status]||'Не удалось подтвердить запуск Strata. Проверь состояние ПК.'
+    }catch{
+      feedback.textContent='Связь с лабораторией прервалась. Проверь состояние ПК.'
+    }finally{
+      restart.disabled=false
+    }
+  })
   const choices=[...lab.querySelectorAll('[data-mode]')]
   const modeState=lab.querySelector('#mode-state')
   const labels={compact:'Compact',balanced:'Balanced',ultra:'Ultra',nemochonk:'NemoChonk',muse:'Muse Glimmer'}
