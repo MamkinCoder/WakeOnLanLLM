@@ -91,6 +91,7 @@ type gateway struct {
 	client               *http.Client
 	probe                *http.Client
 	slots                chan struct{}
+	museSlot             chan struct{}
 	queued               atomic.Int64
 	waking               atomic.Int64
 	lastRate             float64
@@ -130,7 +131,7 @@ func main() {
 	}
 	g := &gateway{dataPath: dataPath, password: password, stateSecret: secret, upstream: upstream,
 		client: &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 2}, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }},
-		probe:  &http.Client{Timeout: 2 * time.Second}, slots: make(chan struct{}, 2),
+		probe:  &http.Client{Timeout: 2 * time.Second}, slots: make(chan struct{}, 2), museSlot: make(chan struct{}, 1),
 		mac: mac, broadcast: os.Getenv("WOL_BROADCAST"), failed: make(map[string][]time.Time)}
 	if g.broadcast == "" {
 		g.broadcast = "255.255.255.255:9"
@@ -573,6 +574,22 @@ func (g *gateway) waitReady(ctx context.Context) error {
 	}
 }
 
+func (g *gateway) acquire(ctx context.Context, slots chan struct{}) bool {
+	select {
+	case slots <- struct{}{}:
+	default:
+		g.queued.Add(1)
+		select {
+		case slots <- struct{}{}:
+			g.queued.Add(-1)
+		case <-ctx.Done():
+			g.queued.Add(-1)
+			return false
+		}
+	}
+	return true
+}
+
 func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	p := g.person(r)
 	if p == nil {
@@ -595,31 +612,39 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	json.Unmarshal(body, &options)
 	heartbeat := startWaitHeartbeat(w, options.Stream, heartbeatInterval)
 	defer heartbeat.stop()
-	select {
-	case g.slots <- struct{}{}:
-	default:
-		g.queued.Add(1)
-		select {
-		case g.slots <- struct{}{}:
-			g.queued.Add(-1)
-		case <-r.Context().Done():
-			g.queued.Add(-1)
-			return
-		}
+	if !g.acquire(r.Context(), g.slots) {
+		return
 	}
 	defer func() { <-g.slots }()
 	if err := g.waitReady(r.Context()); err != nil {
 		writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
 		return
 	}
-	if err := g.waitMode(r.Context()); err != nil {
-		writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
-		return
+	var mode string
+	for {
+		if err := g.waitMode(r.Context()); err != nil {
+			writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
+			return
+		}
+		g.mu.Lock()
+		mode = g.choice().Current
+		g.mu.Unlock()
+		if mode != "muse" {
+			break
+		}
+		if !g.acquire(r.Context(), g.museSlot) {
+			return
+		}
+		g.mu.Lock()
+		choice := g.choice()
+		g.mu.Unlock()
+		if choice.Current == mode && choice.Selected == mode {
+			defer func() { <-g.museSlot }()
+			break
+		}
+		<-g.museSlot
 	}
 	if r.URL.Path == "/v1/chat/completions" {
-		g.mu.Lock()
-		mode := g.choice().Current
-		g.mu.Unlock()
 		body = mapReasoningEffort(body, mode)
 	}
 	u := *g.upstream

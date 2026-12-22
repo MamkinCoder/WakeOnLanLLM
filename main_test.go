@@ -83,7 +83,7 @@ func testGateway(t *testing.T, upstream *httptest.Server) *gateway {
 	h := sha256.Sum256([]byte(key))
 	return &gateway{db: database{People: []*person{{Name: "Ada", Avatar: "🦊", KeyHash: hex.EncodeToString(h[:])}}},
 		dataPath: filepath.Join(t.TempDir(), "db.json"), password: "a-long-shared-passcode", stateSecret: "another-long-secret",
-		upstream: u, client: upstream.Client(), probe: &http.Client{Timeout: time.Second}, slots: make(chan struct{}, 2),
+		upstream: u, client: upstream.Client(), probe: &http.Client{Timeout: time.Second}, slots: make(chan struct{}, 2), museSlot: make(chan struct{}, 1),
 		failed: make(map[string][]time.Time)}
 }
 
@@ -110,7 +110,7 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js?v=wake-2\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=restart-1\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=muse-slot-1\" defer></script>") {
 		t.Fatal("versioned lab script missing from home page")
 	}
 	if !strings.Contains(w.Body.String(), `data-mode="nemochonk"`) {
@@ -281,6 +281,12 @@ func TestRegistrationBeyondTen(t *testing.T) {
 }
 
 func TestOnlyTwoActive(t *testing.T) {
+	testConcurrency(t, "compact", 2)
+}
+func TestMuseQueue(t *testing.T) {
+	testConcurrency(t, "muse", 1)
+}
+func testConcurrency(t *testing.T, mode string, limit int64) {
 	var active, maxActive atomic.Int64
 	release := make(chan struct{})
 	started := make(chan struct{}, 3)
@@ -304,6 +310,9 @@ func TestOnlyTwoActive(t *testing.T) {
 	}))
 	defer upstream.Close()
 	g := testGateway(t, upstream)
+	g.db.Mode = modelChoice{Current: mode, Selected: mode}
+	unblock := sync.OnceFunc(func() { close(release) })
+	defer unblock()
 	var wg sync.WaitGroup
 	for i := 0; i < 3; i++ {
 		wg.Add(1)
@@ -314,21 +323,18 @@ func TestOnlyTwoActive(t *testing.T) {
 			g.proxy(httptest.NewRecorder(), r)
 		}()
 	}
-	select {
-	case <-started:
-	case <-time.After(2 * time.Second):
-		t.Fatal("first request did not start")
-	}
-	select {
-	case <-started:
-	case <-time.After(2 * time.Second):
-		t.Fatal("second request did not start")
+	for i := int64(0); i < limit; i++ {
+		select {
+		case <-started:
+		case <-time.After(2 * time.Second):
+			t.Fatal("missing active request")
+		}
 	}
 	deadline := time.After(2 * time.Second)
-	for g.queued.Load() != 1 {
+	for g.queued.Load() != 3-limit {
 		select {
 		case <-deadline:
-			t.Fatal("third request not queued")
+			t.Fatal("wrong queue depth")
 		case <-time.After(5 * time.Millisecond):
 		}
 	}
@@ -337,9 +343,9 @@ func TestOnlyTwoActive(t *testing.T) {
 	if !strings.Contains(status.Body.String(), `"state":"coding"`) || !strings.Contains(status.Body.String(), `"active":[{"name":"Ada","avatar":"/assets/avatars/av01.png"}]`) {
 		t.Fatalf("running status: %s", status.Body.String())
 	}
-	close(release)
+	unblock()
 	wg.Wait()
-	if maxActive.Load() != 2 || g.queued.Load() != 0 || g.db.People[0].Requests != 3 {
+	if maxActive.Load() != limit || g.queued.Load() != 0 || g.db.People[0].Requests != 3 {
 		t.Fatalf("active=%d queued=%d requests=%d", maxActive.Load(), g.queued.Load(), g.db.People[0].Requests)
 	}
 	status = httptest.NewRecorder()

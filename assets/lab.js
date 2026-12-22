@@ -99,7 +99,7 @@ if(lab){
   function renderMode(data){
     const {selected,current}=data.mode
     for(const key of ['experts','hit'])fields[key].closest('.lab-reading').hidden=current==='muse'
-    const single=current==='nemochonk'
+    const single=current==='nemochonk'||current==='muse'
     document.querySelector('#mode-parallel').textContent=single?'01':'02'
     document.querySelector('#mode-parallel-label').textContent=single?'запрос за раз':'запроса одновременно'
     const pending=selected!==current
@@ -164,7 +164,7 @@ if(lab){
       set('generated',format(live?.generated))
       set('experts',pair(engine?.expert_slots,engine?.experts))
       set('context',format(engine?.max_context))
-      set('lanes',format(live?.parallel??(engine&&data.mode?.current==='nemochonk'?1:null)))
+      set('lanes',format(live?.parallel??(engine&&['nemochonk','muse'].includes(data.mode?.current)?1:null)))
       set('last-decode',format(last?.decode_tok_s))
       set('first',Number.isFinite(last?.first_engine_token_s)?format(last.first_engine_token_s)+' с':'—')
       set('cache',pair(last?.reused,last?.prompt_total))
