@@ -40,7 +40,7 @@ if not all(prepared[key] for key in ("ok", "vision_ok", "mtp_ok")):
     sys.exit(str(prepared))
 config = {
     "exe": str(engine / "strata"),
-    "args": qwen.main_engine_args(paths, table, ctx=262144, kv="int8", vision=True, build=build, backend="hip"),
+    "args": qwen.main_engine_args(paths, table, ctx=524288, kv="int8", vision=True, build=build, backend="hip"),
     "cwd": str(root / "control"),
     "tokenizer": str(paths["pack"] / "tokenizer"),
     "model_name": "qwen4-35b-a3b",
