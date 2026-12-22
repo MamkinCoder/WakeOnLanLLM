@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"time"
 
 	"github.com/MamkinCoder/WakeOnLanLLM/internal/strata"
 )
@@ -23,9 +22,6 @@ func setConfig(path string) error {
 }
 
 func engineIdle(client *http.Client, target string) bool {
-	if atomicSelected() {
-		return atomicState(client, target) == "idle"
-	}
 	resp, err := client.Get(target + "/metrics")
 	if err != nil {
 		return false
@@ -82,7 +78,7 @@ func changeMode(client *http.Client, target, mode string) int {
 	if err := setConfig(path); err != nil {
 		return 500
 	}
-	if !running && !strata.Atomic(mode) && old != atomicConfig {
+	if !running {
 		return 204
 	}
 	if err := systemctl(ctx, "restart"); err == nil && waitReady(ctx, client, target) == nil {
@@ -112,9 +108,6 @@ func (c *controller) selectMode(w http.ResponseWriter, r *http.Request, client *
 		return
 	}
 	code := changeMode(client, target, mode)
-	if code == 204 {
-		c.last = time.Now()
-	}
 	if code != 409 {
 		log.Printf("model %s: %d", mode, code)
 	}

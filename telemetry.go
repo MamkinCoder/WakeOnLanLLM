@@ -29,7 +29,6 @@ func (g *gateway) labStats(w http.ResponseWriter, r *http.Request) {
 		active += p.Active
 	}
 	mode, switching, failed := g.choice(), g.switching, g.modeError
-	last := g.atomicLast
 	rate := g.lastRate
 	g.mu.Unlock()
 	result := map[string]any{"cooldown": max(int64(0), mode.Changed+60-time.Now().Unix()), "mode": mode, "switching": switching, "mode_error": failed, "active": active, "queued": g.queued.Load(), "requests": requests, "prompt_tokens": prompt, "completion_tokens": completion, "biggest_prompt": biggest, "last_rate": rate, "online": false}
@@ -60,9 +59,6 @@ func (g *gateway) labStats(w http.ResponseWriter, r *http.Request) {
 		}
 		if body, err := g.upstreamRead(r, "/strata/stats", 65536); err == nil {
 			if m, ok := strata.Read(bytes.NewReader(body)); ok {
-				if strata.Atomic(mode.Current) && last.Output != nil && m.Live.State != "unloaded" {
-					m.Requests = []strata.Request{last}
-				}
 				result["strata"] = m
 			}
 		}

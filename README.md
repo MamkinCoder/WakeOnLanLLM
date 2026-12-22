@@ -1,20 +1,12 @@
 # dovibecodilovka labs
 
-Raspberry Pi gateway for one shared model served by Strata or llama.cpp. People register with one shared passcode. Each gets a personal OpenAI API key shown once. The public page shows a token leaderboard and the PC state. Requests queue at the gateway; at most two reach Strata at once, and AtomicChat has one slot. A request to an off PC sends wake-on-LAN and waits up to eight minutes for Strata.
+Raspberry Pi gateway for one shared Strata model. People register with one shared passcode. Each gets a personal OpenAI API key shown once. The public page shows a token leaderboard and the PC state. Requests queue at the gateway; at most two reach Strata at once. A request to an off PC sends wake-on-LAN and waits up to eight minutes for Strata.
 
 The gateway keeps only account names, avatar choices, hashed API keys, and usage totals. It does not store prompts or responses. A lost key requires manual account reset from the Pi data file; there is no login or recovery flow.
 
 The public lab panel shows gateway totals and read-only PC statistics. The last completed request rate includes prompt processing and is kept in memory only. The PC stats service reports RAM, GPU utilization and VRAM, CPU load and uptime; it does not report prompts or responses. By default the Pi requests port 8082 on the model host; set `PC_STATS_URL` to override it. Install `scripts/pc-stats.py` as `/opt/qwen4/pc-stats.py` and enable `deploy/qwen4-pc-stats.service` on the PC. Restrict port 8082 to the Pi's IP addresses. The panel shows sensors unavailable if the service or PC is offline.
 
 Muse accepts `medium` directly. Otherwise the gateway maps reasoning effort aliases `minimal` to `low`, `medium` to `high`, and `max` to `xhigh`, both at the top level and in `chat_template_kwargs`.
-
-## AtomicChat on Arch
-
-Install `deploy/run-model.py` at `/opt/qwen4/run-model.py` before updating the systemd unit. The launcher passes other profiles straight to Strata. Install `deploy/atomic.json` at `/home/ya/strata/atomic.json`. The two profiles that accept only one gateway request at a time are Muse and AtomicChat.
-
-The tested directory is `/mnt/models/pyre-test`. Extract [Unsloth b13171 Linux gfx120X](https://github.com/unslothai/llama.cpp/releases/tag/b13171-mix-036ab38) into `latest/`. Place both [AtomicChat AD-IQ2_XS shards](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/tree/e2b8f44da7572a0aab765d53989773b6e73eac43), [Unsloth's Q8 DFlash drafter](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/MTP) and [PyreEngine's template](https://github.com/H4D3ZS/PyreEngine/blob/main/templates/qwen4-claude-safe.jinja) in the directory. Name the template `template.jinja`. Its tested SHA-256 is `b8c42603ff06e5a62f0e2794a0e4029012d55056da38239591a3bcf588900244`.
-
-This text-only profile locks the 10.7 GiB embedding table in RAM, configures 524,288 tokens with Q4 KV, and lets llama.cpp size the GPU expert cache. The idle controller stops the service after 20 minutes to free both RAM and VRAM. It starts again on demand. A cold HDD load takes several minutes. The 101–117 tokens/s range measures 384-token coding generations with thinking disabled and short prompts. Full-window inference remains untested.
 
 ## Strata on Arch
 
