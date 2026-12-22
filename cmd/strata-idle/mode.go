@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"time"
 
 	"github.com/MamkinCoder/WakeOnLanLLM/internal/strata"
 )
@@ -42,17 +41,17 @@ func engineIdle(client *http.Client, target string) bool {
 	if d.Live.Queued == nil || *d.Live.Queued != 0 || d.Live.Outside != 0 {
 		return false
 	}
-	nemo := d.Engine.Arch == "nemochonk"
+	serial := d.Engine.Arch == "nemochonk" || d.Engine.Arch == "muse-glimmer"
 	unloaded := d.Live.State == "unloaded"
 	for _, n := range []*int{d.Live.Running, d.Live.Waiting, d.Live.Admitting} {
-		if n == nil && (nemo || unloaded) {
+		if n == nil && (serial || unloaded) {
 			continue
 		}
 		if n == nil || *n != 0 {
 			return false
 		}
 	}
-	return unloaded || !nemo || d.Live.State == "idle"
+	return unloaded || !serial || d.Live.State == "idle"
 }
 
 func changeMode(client *http.Client, target, mode string) int {
@@ -70,7 +69,7 @@ func changeMode(client *http.Client, target, mode string) int {
 	if _, err := os.Stat(path); err != nil {
 		return 503
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), strata.SwitchTimeout(mode))
 	defer cancel()
 	running := systemctl(ctx, "is-active") == nil
 	if running && !engineIdle(client, target) {

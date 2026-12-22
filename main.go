@@ -581,9 +581,6 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid JSON", 400)
 		return
 	}
-	if r.URL.Path == "/v1/chat/completions" {
-		body = mapReasoningEffort(body)
-	}
 	var options struct {
 		Stream bool `json:"stream"`
 	}
@@ -610,6 +607,12 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	if err := g.waitMode(r.Context()); err != nil {
 		writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
 		return
+	}
+	if r.URL.Path == "/v1/chat/completions" {
+		g.mu.Lock()
+		mode := g.choice().Current
+		g.mu.Unlock()
+		body = mapReasoningEffort(body, mode)
 	}
 	u := *g.upstream
 	u.Path = r.URL.Path
@@ -722,12 +725,15 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func mapReasoningEffort(body []byte) []byte {
+func mapReasoningEffort(body []byte, mode string) []byte {
 	var request map[string]json.RawMessage
 	if json.Unmarshal(body, &request) != nil || request == nil {
 		return body
 	}
 	aliases := map[string]string{"minimal": "low", "medium": "high", "max": "xhigh"}
+	if mode == "muse" {
+		delete(aliases, "medium")
+	}
 	mapField := func(fields map[string]json.RawMessage) bool {
 		var effort string
 		if json.Unmarshal(fields["reasoning_effort"], &effort) != nil {

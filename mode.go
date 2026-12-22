@@ -68,7 +68,7 @@ func (g *gateway) syncMode() {
 	g.switching = true
 	g.mu.Unlock()
 	defer func() { g.mu.Lock(); g.switching = false; g.mu.Unlock() }()
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), strata.SwitchTimeout(m.Selected)+90*time.Second)
 	defer cancel()
 	if g.isGaming() || !g.upstreamReady(ctx) {
 		return

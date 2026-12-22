@@ -128,6 +128,9 @@ func TestSwitchSafety(t *testing.T) {
 	}{
 		{`{}`, false},
 		{`{"live":{"state":"idle","queued":0}}`, false},
+		{`{"engine":{"arch":"muse-glimmer"},"live":{"state":"idle","queued":0}}`, true},
+		{`{"engine":{"arch":"muse-glimmer"},"live":{"state":"reading","queued":0}}`, false},
+		{`{"engine":{"arch":"muse-glimmer"},"live":{"state":"generating","running":1,"queued":0}}`, false},
 		{`{"engine":{"arch":"nemochonk"},"live":{"state":"idle","queued":0}}`, true},
 		{`{"live":{"state":"unloaded","queued":0}}`, true},
 		{`{"live":{"state":"unloaded","queued":1}}`, false},
@@ -145,7 +148,7 @@ func TestSwitchSafety(t *testing.T) {
 		s.Close()
 	}
 	c := &controller{active: 1}
-	for mode, code := range map[string]int{"balanced": 409, "nemochonk": 409, "inkling": 409, "../../bad": 400} {
+	for mode, code := range map[string]int{"balanced": 409, "nemochonk": 409, "muse": 409, "inkling": 400, "../../bad": 400} {
 		r := httptest.NewRequest("POST", "/strata/mode", nil)
 		r.Header.Set("X-Lab-Mode", mode)
 		w := httptest.NewRecorder()
