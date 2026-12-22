@@ -18,7 +18,7 @@ Build the idle proxy with `GOOS=linux GOARCH=amd64 go build -o strata-idle ./cmd
 
 The gateway reads filtered counters from `/strata/stats`. Health, model listing and telemetry never start the model or extend its idle timer. Check `/health` on port 8083 for the loaded model and port 8081 for the idle proxy. The requested context is 262144 tokens with INT8 KV. This does not guarantee two full contexts fit simultaneously.
 
-For NemoChonk, place the Heretic Compact pack, DMTP5 shard, prepared `tokenizer-serve/` and HIP engine under `~/strata/nemochonk-heretic/`. Run `python /path/to/deploy/prepare-nemochonk.py` from `~/strata`. This preset uses 12 CPU threads, 19 GiB of expert RAM and 32K text-only context. Start a fresh session when switching families.
+For NemoChonk, place the Heretic Compact pack, DMTP5 and Vision shards, prepared `tokenizer-serve/` and HIP engine under `~/strata/nemochonk-heretic/`. Run `python /path/to/deploy/prepare-nemochonk.py` from `~/strata`. This preset uses 12 CPU threads, 19 GiB of expert RAM, 131,072 tokens of context and CPU image encoding. Start a fresh session when switching families.
 
 Anyone can select a shared pack once per minute via the lab. The Pi persists the choice, waits for running jobs, and applies it through the private idle controller. Changing packs clears the model context cache. Switching never wakes a sleeping machine. The API name stays `qwen4-35b-a3b`.
 
