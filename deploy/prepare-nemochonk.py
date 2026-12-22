@@ -13,7 +13,7 @@ for path in [engine, model, draft, vision, tokenizer / "vocab.json", root / "con
         raise SystemExit(f"Missing {path}")
 config = {
     "exe": str(engine),
-    "args": ["--model", str(model), "--ctx", "131072"],
+    "args": ["--model", str(model), "--ctx", "262144"],
     "user_args": ["--ram-gib", "19", "--dmtp5", str(draft), "--cpu-experts", "12", "--spec", "1"],
     "env": {"NCX_DRAFT": "1", "NCX_SPEC_CPU": "1", "NCX_SPEC_MTP": "1", "NCX_PAGEABLE_RAM_GIB": "0"},
     "cwd": str(root / "control"),
