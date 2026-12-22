@@ -43,15 +43,16 @@ func engineIdle(client *http.Client, target string) bool {
 		return false
 	}
 	nemo := d.Engine.Arch == "nemochonk"
+	unloaded := d.Live.State == "unloaded"
 	for _, n := range []*int{d.Live.Running, d.Live.Waiting, d.Live.Admitting} {
-		if n == nil && nemo {
+		if n == nil && (nemo || unloaded) {
 			continue
 		}
 		if n == nil || *n != 0 {
 			return false
 		}
 	}
-	return !nemo || d.Live.State == "idle"
+	return unloaded || !nemo || d.Live.State == "idle"
 }
 
 func changeMode(client *http.Client, target, mode string) int {

@@ -10,7 +10,7 @@ User=ya
 Group=ya
 WorkingDirectory=/home/ya/strata/control
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/home/ya/strata/control/python/bin/python3 serve/server.py --engine strata --config /var/lib/strata-idle/current.json --host 127.0.0.1 --port 8083 --parallel 2 --offline
+ExecStart=/home/ya/strata/control/python/bin/python3 serve/server.py --engine strata --config /var/lib/strata-idle/current.json --host 127.0.0.1 --port 8083 --parallel 2 --idle-unload 1200 --offline
 LimitMEMLOCK=infinity
 NoNewPrivileges=true
 Restart=on-failure

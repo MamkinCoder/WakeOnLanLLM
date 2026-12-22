@@ -20,9 +20,7 @@ type controller struct {
 	mu          sync.Mutex
 	active      int
 	last        time.Time
-	lastUnload  time.Time
 	start       func(context.Context) error
-	stop        func() error
 	poweroff    func() error
 	canPoweroff func(time.Time, time.Duration) (bool, error)
 }
@@ -44,19 +42,6 @@ func (c *controller) end() {
 	defer c.mu.Unlock()
 	c.active--
 	c.last = time.Now()
-}
-
-func (c *controller) unload(now time.Time, idle time.Duration) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.active != 0 || now.Sub(c.last) < idle || (!c.lastUnload.IsZero() && now.Sub(c.lastUnload) < idle) {
-		return nil
-	}
-	if err := c.stop(); err != nil {
-		return err
-	}
-	c.lastUnload = now
-	return nil
 }
 
 func (c *controller) shutdownIfIdle(now time.Time, idle time.Duration) error {
@@ -179,14 +164,6 @@ func handler(c *controller, target *url.URL) http.Handler {
 }
 
 func main() {
-	idle := 20 * time.Minute
-	if value := os.Getenv("STRATA_IDLE_TIMEOUT"); value != "" {
-		parsed, err := time.ParseDuration(value)
-		if err != nil || parsed <= 0 {
-			log.Fatal("invalid STRATA_IDLE_TIMEOUT")
-		}
-		idle = parsed
-	}
 	shutdownIdle := 40 * time.Minute
 	if value := os.Getenv("STRATA_SHUTDOWN_IDLE_TIMEOUT"); value != "" {
 		parsed, err := time.ParseDuration(value)
@@ -204,18 +181,14 @@ func main() {
 		}
 		return waitReady(ctx, client, target.String())
 	}
-	c.stop = func() error { return systemctl(context.Background(), "stop") }
 	c.poweroff = func() error { return exec.Command("/usr/bin/systemctl", "poweroff").Run() }
 	watcher := &desktopWatcher{activity: make(map[string]*desktopActivity)}
 	c.canPoweroff = watcher.idle
-	log.Printf("model idle timeout %s; PC idle shutdown timeout %s", idle, shutdownIdle)
+	log.Printf("PC idle shutdown timeout %s", shutdownIdle)
 	go func() {
 		ticker := time.NewTicker(10 * time.Second)
 		defer ticker.Stop()
 		for now := range ticker.C {
-			if err := c.unload(now, idle); err != nil {
-				log.Printf("model unload: %v", err)
-			}
 			if err := c.shutdownIfIdle(now, shutdownIdle); err != nil {
 				log.Printf("idle shutdown: %v", err)
 			}

@@ -13,39 +13,32 @@ import (
 	"time"
 )
 
-func TestIdleWaitsForRequestsAndStartsAgain(t *testing.T) {
-	var starts, stops atomic.Int32
-	c := &controller{last: time.Now().Add(-time.Hour)}
-	c.start = func(context.Context) error { starts.Add(1); return nil }
-	c.stop = func() error { stops.Add(1); return nil }
-	if err := c.begin(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.unload(time.Now(), 20*time.Minute); err != nil {
-		t.Fatal(err)
-	}
-	if stops.Load() != 0 {
-		t.Fatal("unloaded during request")
-	}
-	c.end()
-	if err := c.unload(time.Now().Add(19*time.Minute), 20*time.Minute); err != nil {
-		t.Fatal(err)
-	}
-	if stops.Load() != 0 {
-		t.Fatal("unloaded too early")
-	}
-	if err := c.unload(time.Now().Add(21*time.Minute), 20*time.Minute); err != nil {
-		t.Fatal(err)
-	}
-	if stops.Load() != 1 {
-		t.Fatal("idle model was not unloaded")
-	}
-	if err := c.begin(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	c.end()
-	if starts.Load() != 2 {
-		t.Fatal("next request did not trigger a start")
+func TestUnloadedStrataAcceptsGeneration(t *testing.T) {
+	var requests atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/health":
+			io.WriteString(w, `{"status":"ok","loaded":false}`)
+		case "/v1/chat/completions":
+			requests.Add(1)
+			io.WriteString(w, `{"choices":[]}`)
+		default:
+			t.Errorf("unexpected request %s", r.URL.Path)
+			w.WriteHeader(404)
+		}
+	}))
+	defer upstream.Close()
+	u, _ := url.Parse(upstream.URL)
+	c := &controller{start: func(ctx context.Context) error {
+		return waitReady(ctx, upstream.Client(), upstream.URL)
+	}}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{}`)).WithContext(ctx)
+	handler(c, u).ServeHTTP(w, r)
+	if w.Code != 200 || requests.Load() != 1 || c.active != 0 || c.last.IsZero() {
+		t.Fatal("generation did not reach unloaded Strata or reset the shutdown timer")
 	}
 }
 
@@ -106,12 +99,8 @@ func TestShutdownWaitsForRequestsAndDesktop(t *testing.T) {
 	allowed := true
 	c := &controller{
 		last:        now.Add(-41 * time.Minute),
-		stop:        func() error { return nil },
 		poweroff:    func() error { shutdowns++; return nil },
 		canPoweroff: func(time.Time, time.Duration) (bool, error) { return allowed, nil },
-	}
-	if err := c.unload(now, 20*time.Minute); err != nil {
-		t.Fatal(err)
 	}
 	c.active = 1
 	if err := c.shutdownIfIdle(now, 40*time.Minute); err != nil || shutdowns != 0 {
@@ -124,7 +113,7 @@ func TestShutdownWaitsForRequestsAndDesktop(t *testing.T) {
 	}
 	allowed = true
 	if err := c.shutdownIfIdle(now, 40*time.Minute); err != nil || shutdowns != 1 {
-		t.Fatal("idle shutdown did not run after model unload")
+		t.Fatal("idle shutdown did not run")
 	}
 	c.last = now.Add(-39 * time.Minute)
 	if err := c.shutdownIfIdle(now, 40*time.Minute); err != nil || shutdowns != 1 {
@@ -140,6 +129,9 @@ func TestSwitchSafety(t *testing.T) {
 		{`{}`, false},
 		{`{"live":{"state":"idle","queued":0}}`, false},
 		{`{"engine":{"arch":"nemochonk"},"live":{"state":"idle","queued":0}}`, true},
+		{`{"live":{"state":"unloaded","queued":0}}`, true},
+		{`{"live":{"state":"unloaded","queued":1}}`, false},
+		{`{"live":{"state":"unloaded","queued":0,"running":1}}`, false},
 		{`{"engine":{"arch":"nemochonk"},"live":{"state":"generating","queued":0}}`, false},
 		{`{"engine":{"arch":"nemochonk"},"live":{"state":"idle","queued":1}}`, false},
 		{`{"engine":{"arch":"nemochonk"},"live":{"state":"idle","queued":0,"running":1}}`, false},
