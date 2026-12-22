@@ -387,6 +387,17 @@ func (g *gateway) person(r *http.Request) *person {
 	return nil
 }
 
+const labModel = "qwen4-35b-a3b"
+
+var contextProfiles = []struct {
+	id     string
+	tokens int
+}{
+	{"qwen4-128k", 131072},
+	{"qwen4-256k", 262144},
+	{"qwen4-512k", 524288},
+}
+
 func (g *gateway) models(w http.ResponseWriter, r *http.Request) {
 	if g.person(r) == nil {
 		unauthorized(w)
@@ -394,7 +405,11 @@ func (g *gateway) models(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	io.WriteString(w, `{"object":"list","data":[{"id":"qwen4-35b-a3b","object":"model","owned_by":"qwen"}]}`)
+	data := []map[string]any{{"id": labModel, "object": "model", "owned_by": "qwen"}}
+	for _, profile := range contextProfiles {
+		data = append(data, map[string]any{"id": profile.id, "object": "model", "owned_by": "qwen", "context_length": profile.tokens})
+	}
+	json.NewEncoder(w).Encode(map[string]any{"object": "list", "data": data})
 }
 
 func unauthorized(w http.ResponseWriter) {
@@ -644,9 +659,7 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		}
 		<-g.museSlot
 	}
-	if r.URL.Path == "/v1/chat/completions" {
-		body = mapReasoningEffort(body, mode)
-	}
+	body = upstreamBody(body, mode, r.URL.Path == "/v1/chat/completions")
 	u := *g.upstream
 	u.Path = r.URL.Path
 	up, err := http.NewRequestWithContext(r.Context(), "POST", u.String(), bytes.NewReader(body))
@@ -758,11 +771,33 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func mapReasoningEffort(body []byte, mode string) []byte {
+func upstreamBody(body []byte, mode string, chat bool) []byte {
 	var request map[string]json.RawMessage
 	if json.Unmarshal(body, &request) != nil || request == nil {
 		return body
 	}
+	changed := chat && mapReasoningEffort(request, mode)
+	var model string
+	if json.Unmarshal(request["model"], &model) == nil {
+		for _, profile := range contextProfiles {
+			if model == profile.id {
+				request["model"], _ = json.Marshal(labModel)
+				changed = true
+				break
+			}
+		}
+	}
+	if !changed {
+		return body
+	}
+	updated, err := json.Marshal(request)
+	if err != nil {
+		return body
+	}
+	return updated
+}
+
+func mapReasoningEffort(request map[string]json.RawMessage, mode string) bool {
 	aliases := map[string]string{"minimal": "low", "medium": "high", "max": "xhigh"}
 	if mode == "muse" {
 		delete(aliases, "medium")
@@ -785,14 +820,7 @@ func mapReasoningEffort(body []byte, mode string) []byte {
 		request["chat_template_kwargs"], _ = json.Marshal(kwargs)
 		changed = true
 	}
-	if !changed {
-		return body
-	}
-	updated, err := json.Marshal(request)
-	if err != nil {
-		return body
-	}
-	return updated
+	return changed
 }
 
 func (g *gateway) recordUsage(p *person, u usage) {

@@ -252,7 +252,7 @@ func TestReasoningEffortAliases(t *testing.T) {
 	}
 	for _, tc := range cases {
 		var got, want any
-		if json.Unmarshal(mapReasoningEffort([]byte(tc.input), "balanced"), &got) != nil || json.Unmarshal([]byte(tc.want), &want) != nil || !reflect.DeepEqual(got, want) {
+		if json.Unmarshal(upstreamBody([]byte(tc.input), "balanced", true), &got) != nil || json.Unmarshal([]byte(tc.want), &want) != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("mapping %s: got %v, want %v", tc.input, got, want)
 		}
 	}
@@ -260,7 +260,7 @@ func TestReasoningEffortAliases(t *testing.T) {
 
 func TestMuseMediumEffort(t *testing.T) {
 	body := []byte(`{"reasoning_effort":"medium","chat_template_kwargs":{"reasoning_effort":"medium"}}`)
-	if !bytes.Equal(mapReasoningEffort(body, "muse"), body) {
+	if !bytes.Equal(upstreamBody(body, "muse", true), body) {
 		t.Fatal("Muse accepts medium effort directly")
 	}
 }
@@ -424,5 +424,38 @@ func TestWakeIsRetriedWhileWaiting(t *testing.T) {
 	g.wakeMu.Unlock()
 	if _, _, err := listener.ReadFromUDP(packet); err != nil {
 		t.Fatal("wake retry:", err)
+	}
+}
+
+func TestContextProfiles(t *testing.T) {
+	g := testGateway(t, &httptest.Server{})
+	r := httptest.NewRequest("GET", "/v1/models", nil)
+	r.Header.Set("Authorization", "Bearer sk-wake-test")
+	w := httptest.NewRecorder()
+	g.models(w, r)
+	var list struct {
+		Data []struct {
+			ID      string
+			Context int `json:"context_length"`
+		}
+	}
+	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Data) != 4 || list.Data[0].ID != "qwen4-35b-a3b" {
+		t.Fatal(w.Body.String())
+	}
+	for i, id := range []string{"qwen4-128k", "qwen4-256k", "qwen4-512k"} {
+		if m := list.Data[i+1]; m.ID != id || m.Context != 131072<<i {
+			t.Fatal(m)
+		}
+		for _, chat := range []bool{false, true} {
+			input := []byte(`{"model":"` + id + `","prompt":"` + id + `","reasoning_effort":"medium"}`)
+			var out map[string]string
+			effort := "medium"
+			if chat {
+				effort = "high"
+			}
+			if json.Unmarshal(upstreamBody(input, "compact", chat), &out) != nil || out["model"] != labModel || out["prompt"] != id || out["reasoning_effort"] != effort {
+				t.Fatal(out)
+			}
+		}
 	}
 }
