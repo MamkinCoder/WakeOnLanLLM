@@ -25,6 +25,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"github.com/MamkinCoder/WakeOnLanLLM/internal/strata"
 )
 
 var avatars = []string{"av01", "av02", "av03", "av04", "av05", "av06", "av07", "av08", "av09", "av10", "av11", "av12", "av13", "av14", "av15", "av16", "av17", "av18", "av19", "av20", "av21", "av22", "av23", "av24"}
@@ -91,9 +93,10 @@ type gateway struct {
 	client               *http.Client
 	probe                *http.Client
 	slots                chan struct{}
-	museSlot             chan struct{}
+	singleSlot           chan struct{}
 	queued               atomic.Int64
 	waking               atomic.Int64
+	atomicLast           strata.Request
 	lastRate             float64
 	lastFirstToken       float64
 	wakeMu               sync.Mutex
@@ -131,7 +134,7 @@ func main() {
 	}
 	g := &gateway{dataPath: dataPath, password: password, stateSecret: secret, upstream: upstream,
 		client: &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 2}, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }},
-		probe:  &http.Client{Timeout: 2 * time.Second}, slots: make(chan struct{}, 2), museSlot: make(chan struct{}, 1),
+		probe:  &http.Client{Timeout: 2 * time.Second}, slots: make(chan struct{}, 2), singleSlot: make(chan struct{}, 1),
 		mac: mac, broadcast: os.Getenv("WOL_BROADCAST"), failed: make(map[string][]time.Time)}
 	if g.broadcast == "" {
 		g.broadcast = "255.255.255.255:9"
@@ -629,23 +632,32 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		g.mu.Lock()
 		mode = g.choice().Current
 		g.mu.Unlock()
-		if mode != "muse" {
+		if mode != "muse" && !strata.Atomic(mode) {
 			break
 		}
-		if !g.acquire(r.Context(), g.museSlot) {
+		if !g.acquire(r.Context(), g.singleSlot) {
 			return
 		}
 		g.mu.Lock()
 		choice := g.choice()
 		g.mu.Unlock()
 		if choice.Current == mode && choice.Selected == mode {
-			defer func() { <-g.museSlot }()
+			defer func() { <-g.singleSlot }()
 			break
 		}
-		<-g.museSlot
+		<-g.singleSlot
 	}
 	if r.URL.Path == "/v1/chat/completions" {
 		body = mapReasoningEffort(body, mode)
+	}
+	if strata.Atomic(mode) {
+		if hasMedia(body) {
+			writeWaitError(w, "AtomicChat is text-only. Choose Compact or Balanced for images.", 400, heartbeat.stop(), options.Stream)
+			return
+		}
+		if options.Stream {
+			body = includeUsage(body)
+		}
 	}
 	u := *g.upstream
 	u.Path = r.URL.Path
@@ -693,6 +705,7 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var count usage
+	var timing atomicTimings
 	complete := false
 	var firstToken time.Duration
 	if reader != nil {
@@ -711,7 +724,8 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 				}
 				if bytes.HasPrefix(trimmed, []byte("data: ")) {
 					var part struct {
-						Usage   *usage `json:"usage"`
+						Timings atomicTimings `json:"timings"`
+						Usage   *usage        `json:"usage"`
 						Choices []struct {
 							Delta struct {
 								Content   string `json:"content"`
@@ -721,6 +735,9 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 					}
 					if json.Unmarshal(trimmed[6:], &part) == nil && part.Usage != nil {
 						count = *part.Usage
+					}
+					if part.Timings.Rate > 0 {
+						timing = part.Timings
 					}
 					if firstToken == 0 && len(part.Choices) > 0 && (part.Choices[0].Delta.Content != "" || part.Choices[0].Delta.Reasoning != "") {
 						firstToken = time.Since(started)
@@ -740,10 +757,12 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var result struct {
-			Usage *usage `json:"usage"`
+			Timings atomicTimings `json:"timings"`
+			Usage   *usage        `json:"usage"`
 		}
 		if json.Unmarshal(b, &result) == nil && result.Usage != nil {
 			count = *result.Usage
+			timing = result.Timings
 			complete = true
 		}
 	}
@@ -753,6 +772,9 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 			g.mu.Lock()
 			g.lastRate = float64(count.CompletionTokens) / time.Since(started).Seconds()
 			g.lastFirstToken = firstToken.Seconds()
+			if strata.Atomic(mode) {
+				g.atomicLast = atomicResult(timing, g.lastFirstToken, count)
+			}
 			g.mu.Unlock()
 		}
 	}

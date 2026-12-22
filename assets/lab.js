@@ -77,15 +77,15 @@ if(lab){
     const body=new URLSearchParams(new FormData(form))
     restartDialog.close()
     restart.disabled=true
-    feedback.textContent='Перезапускаем Strata… Это может занять до двух минут.'
+    feedback.textContent='Перезапускаем модель…'
     try{
       const response=await fetch('/lab/restart',{method:'POST',body})
       feedback.textContent=({
-        204:'Strata снова на связи. Можно повторить запрос.',
+        204:'Перезапуск принят. Можно повторить запрос.',
         403:'Проверь общий пароль лаборатории.',
         409:'Сейчас идёт смена модели или перезапуск. Попробуй позже.',
         429:'Слишком много попыток. Попробуй позже.'
-      })[response.status]||'Не удалось подтвердить запуск Strata. Проверь состояние ПК.'
+      })[response.status]||'Не удалось подтвердить запуск модели. Проверь состояние ПК.'
     }catch{
       feedback.textContent='Связь с лабораторией прервалась. Проверь состояние ПК.'
     }finally{
@@ -94,12 +94,16 @@ if(lab){
   })
   const choices=[...lab.querySelectorAll('[data-mode]')]
   const modeState=lab.querySelector('#mode-state')
-  const labels={compact:'Compact',balanced:'Balanced',ultra:'Ultra',nemochonk:'NemoChonk',muse:'Muse Glimmer'}
+  const labels={atomic:'AtomicChat',compact:'Compact',balanced:'Balanced',ultra:'Ultra',nemochonk:'NemoChonk',muse:'Muse Glimmer'}
   let revision=0,posting=false
   function renderMode(data){
     const {selected,current}=data.mode
-    for(const key of ['experts','hit'])fields[key].closest('.lab-reading').hidden=current==='muse'
-    const single=current==='nemochonk'||current==='muse'
+    for(const key of ['experts','hit'])fields[key].closest('.lab-reading').hidden=current==='muse'||current==='atomic'
+    const atomic=current==='atomic'
+    lab.querySelector('#tab-strata').textContent=atomic?'llama.cpp':'Strata'
+    lab.querySelector('#open-monitor').hidden=atomic
+    for(const key of ['decode','progress','generated'])fields[key].closest('.lab-reading').hidden=atomic
+    const single=atomic||current==='nemochonk'||current==='muse'
     document.querySelector('#mode-parallel').textContent=single?'01':'02'
     document.querySelector('#mode-parallel-label').textContent=single?'запрос за раз':'запроса одновременно'
     const pending=selected!==current
@@ -109,7 +113,7 @@ if(lab){
       button.setAttribute('aria-pressed',String(chosen))
       button.disabled=chosen||posting||cooldown>0||data.switching
     }
-    lab.querySelector('#monitor-mode').textContent=current==='muse'?'Muse Glimmer 1.5 · AtomicChat IQ3_S':current==='nemochonk'?'NemoChonk 95B · Heretic':(current==='ultra'?'Qwen4 Unbound':'Qwen4 Heretic v3')+' · '+labels[current]
+    lab.querySelector('#monitor-mode').textContent=atomic?'Qwen4 · AtomicChat IQ2_XS · DFlash2':current==='muse'?'Muse Glimmer 1.5 · AtomicChat IQ3_S':current==='nemochonk'?'NemoChonk 95B · Heretic':(current==='ultra'?'Qwen4 Unbound':'Qwen4 Heretic v3')+' · '+labels[current]
     let text='Выбран '+labels[selected]
     if(data.mode_error)text='Не удалось переключить. Остался '+labels[current]
     else if(pending){
@@ -164,7 +168,7 @@ if(lab){
       set('generated',format(live?.generated))
       set('experts',pair(engine?.expert_slots,engine?.experts))
       set('context',format(engine?.max_context))
-      set('lanes',format(live?.parallel??(engine&&['nemochonk','muse'].includes(data.mode?.current)?1:null)))
+      set('lanes',format(live?.parallel??(engine&&['nemochonk','muse','atomic'].includes(data.mode?.current)?1:null)))
       set('last-decode',format(last?.decode_tok_s))
       set('first',Number.isFinite(last?.first_engine_token_s)?format(last.first_engine_token_s)+' с':'—')
       set('cache',pair(last?.reused,last?.prompt_total))

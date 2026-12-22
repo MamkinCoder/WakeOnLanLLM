@@ -177,3 +177,23 @@ func TestRestartWhileBusy(t *testing.T) {
 		t.Fatal("restart guards or active count")
 	}
 }
+
+func TestAtomicSlotStats(t *testing.T) {
+	for body, state := range map[string]string{`[{"is_processing":false,"prompt":"private"}]`: "idle", `[{"is_processing":true}]`: "generating", `[]`: "busy"} {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/slots" {
+				t.Error("wrong endpoint")
+			}
+			io.WriteString(w, body)
+		}))
+		if atomicState(s.Client(), s.URL) != state {
+			t.Error(body)
+		}
+		w := httptest.NewRecorder()
+		atomicStats(w, s.Client(), s.URL)
+		if strings.Contains(w.Body.String(), "private") || !strings.Contains(w.Body.String(), "524288") {
+			t.Error(w.Body)
+		}
+		s.Close()
+	}
+}

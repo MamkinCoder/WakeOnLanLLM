@@ -91,6 +91,7 @@ func (g *gateway) syncMode() {
 	switch resp.StatusCode {
 	case http.StatusNoContent:
 		g.db.Mode.Current = m.Selected
+		g.atomicLast = strata.Request{}
 	case http.StatusConflict:
 		return
 	default:

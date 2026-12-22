@@ -83,7 +83,7 @@ func testGateway(t *testing.T, upstream *httptest.Server) *gateway {
 	h := sha256.Sum256([]byte(key))
 	return &gateway{db: database{People: []*person{{Name: "Ada", Avatar: "🦊", KeyHash: hex.EncodeToString(h[:])}}},
 		dataPath: filepath.Join(t.TempDir(), "db.json"), password: "a-long-shared-passcode", stateSecret: "another-long-secret",
-		upstream: u, client: upstream.Client(), probe: &http.Client{Timeout: time.Second}, slots: make(chan struct{}, 2), museSlot: make(chan struct{}, 1),
+		upstream: u, client: upstream.Client(), probe: &http.Client{Timeout: time.Second}, slots: make(chan struct{}, 2), singleSlot: make(chan struct{}, 1),
 		failed: make(map[string][]time.Time)}
 }
 
@@ -110,7 +110,7 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js?v=wake-2\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=muse-slot-1\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=atomic-1\" defer></script>") {
 		t.Fatal("versioned lab script missing from home page")
 	}
 	if !strings.Contains(w.Body.String(), `data-mode="nemochonk"`) {
@@ -118,6 +118,9 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	}
 	if !strings.Contains(w.Body.String(), `data-mode="muse"`) {
 		t.Fatal("missing Muse Glimmer mode")
+	}
+	if !strings.Contains(w.Body.String(), `data-mode="atomic"`) {
+		t.Fatal("missing AtomicChat mode")
 	}
 	groups := strings.Split(w.Body.String(), `<section class="price-group">`)
 	if len(groups) != 4 {
@@ -283,6 +286,8 @@ func TestRegistrationBeyondTen(t *testing.T) {
 func TestOnlyTwoActive(t *testing.T) {
 	testConcurrency(t, "compact", 2)
 }
+func TestAtomicQueue(t *testing.T) { testConcurrency(t, "atomic", 1) }
+
 func TestMuseQueue(t *testing.T) {
 	testConcurrency(t, "muse", 1)
 }

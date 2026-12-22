@@ -118,6 +118,14 @@ func handler(c *controller, target *url.URL) http.Handler {
 			return
 		}
 		if r.Method == http.MethodGet && (r.URL.Path == "/strata/stats" || r.URL.Path == "/strata/monitor" || r.URL.Path == "/strata/heat") {
+			if atomicSelected() {
+				if r.URL.Path == "/strata/stats" {
+					atomicStats(w, metricsClient, target.String())
+				} else {
+					w.WriteHeader(404)
+				}
+				return
+			}
 			endpoint := "/metrics"
 			if r.URL.Path == "/strata/heat" {
 				endpoint = "/api/expert-heat"
@@ -155,7 +163,11 @@ func handler(c *controller, target *url.URL) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
+		timeout := 5 * time.Minute
+		if atomicSelected() {
+			timeout = strata.SwitchTimeout("atomic")
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		err := c.begin(ctx)
 		cancel()
 		if err != nil {
@@ -192,6 +204,9 @@ func main() {
 		if err := systemctl(ctx, "restart"); err != nil {
 			return err
 		}
+		if atomicSelected() {
+			return nil
+		}
 		return waitReady(ctx, client, target.String())
 	}
 	c.poweroff = func() error { return exec.Command("/usr/bin/systemctl", "poweroff").Run() }
@@ -202,6 +217,7 @@ func main() {
 		ticker := time.NewTicker(10 * time.Second)
 		defer ticker.Stop()
 		for now := range ticker.C {
+			c.unloadAtomic(now, client, target.String())
 			if err := c.shutdownIfIdle(now, shutdownIdle); err != nil {
 				log.Printf("idle shutdown: %v", err)
 			}
