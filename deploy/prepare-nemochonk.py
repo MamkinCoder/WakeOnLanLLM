@@ -27,7 +27,7 @@ config = {
     "host": "127.0.0.1",
     "backend": "hip",
     "nemochonk_vision": str(vision),
-    "nemochonk_vision_device": "cpu",
+    "nemochonk_vision_device": "gpu",
     "nemochonk_dmtp5": str(draft),
     "reasoning_effort": "none",
     "sampling": {"temperature": 1.0, "top_p": 1.0, "min_p": 0.005},

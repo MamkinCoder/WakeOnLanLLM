@@ -8,14 +8,19 @@ sys.path.insert(0, str(root / "control"))
 import setup
 from strata_control import qwen4_family as qwen
 
-folder = root / "unbound"
 engine = root / "engine"
 build = sys.argv[1].capitalize() if len(sys.argv) > 1 else "Compact"
 if build not in ("Compact", "Balanced", "Ultra"):
     sys.exit("Choose Compact, Balanced or Ultra")
-model = folder / f"Qwen4-35B-A3B-Unbound-{build}.strata"
+if build == "Ultra":
+    folder = root / "unbound"
+    model = folder / "Qwen4-35B-A3B-Unbound-Ultra.strata"
+    mtp = folder / "Qwen4-35B-A3B-Unbound-MTP.strata"
+else:
+    folder = root / "heretic"
+    model = folder / f"Swift-Qwen4-35B-A3B-Heretic-{build}-v3-Multilingual-Fix.strata"
+    mtp = folder / "Qwen4-35B-A3B-MTP.strata"
 table = folder / "Qwen4-35B-A3B-PLE-Q4.gguf"
-mtp = folder / "Qwen4-35B-A3B-Unbound-MTP.strata"
 vision = folder / "Qwen4-35B-A3B-Vision.strata"
 tokenizer = {name: folder / "tokenizer" / name for name in qwen.HF_DIR_LAYOUT}
 for path in [model, table, mtp, vision, *tokenizer.values(), engine / "strata", engine / "strata-vision"]:
@@ -37,7 +42,7 @@ config = {
     "arch": setup.QWEN4_FAMILIES[qwen.FAMILY]["arch"],
     "lib_dirs": [str(engine)],
     "log": str(root / "engine.log"),
-    "expert_profile_save": str(root / f"{build.lower()}.bin"),
+    "expert_profile_save": str(folder / f"{build.lower()}.bin"),
     "expert_profile_save_every": 1,
     "port": 8083,
     "host": "127.0.0.1",
@@ -50,8 +55,10 @@ config = {
     qwen.MTP_SPEC_CONFIG_KEY: 3 if build == "Ultra" else 4,
     "vision": qwen.main_vision_section(engine / "strata-vision", paths, 1024, gpu=False),
 }
-if build != "Compact":
-    config["args"] += ["--pcie-frac", "0.50"]
+config["args"] += ["--pcie-frac", "0.50"]
+if build == "Balanced":
+    config["args"] += ["--kv-resident", "20480"]
+    config["env"]["STRATA_KV_HOST_LAZY"] = "1"
 if build != "Ultra":
     config["qwen4_draft_vocab"] = "cyrillic"
 (root / f"{build.lower()}.json").write_text(json.dumps(config, indent=2) + "\n")

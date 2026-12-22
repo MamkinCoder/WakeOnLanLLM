@@ -80,7 +80,7 @@ if(lab){
       button.setAttribute('aria-pressed',String(chosen))
       button.disabled=chosen||posting||cooldown>0||data.switching
     }
-    lab.querySelector('#monitor-mode').textContent=current==='nemochonk'?'NemoChonk 95B · Heretic':'Qwen4 Unbound · '+labels[current]
+    lab.querySelector('#monitor-mode').textContent=current==='nemochonk'?'NemoChonk 95B · Heretic':(current==='ultra'?'Qwen4 Unbound':'Qwen4 Heretic v3')+' · '+labels[current]
     let text='Выбран '+labels[selected]
     if(data.mode_error)text='Не удалось переключить. Остался '+labels[current]
     else if(pending){

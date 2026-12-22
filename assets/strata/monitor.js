@@ -397,7 +397,7 @@ async function refreshMonitor() {
     const response = await fetch("metrics", {cache: "no-store"});
     if (!response.ok) throw new Error("offline");
     const {mode, engine, hardware, hardware_static, live, history, totals, requests, conversation_cache} = await response.json();
-    engine.model = mode === "nemochonk" ? "NemoChonk 95B · Heretic" : "Qwen4 Unbound" + (mode ? " · " + mode[0].toUpperCase() + mode.slice(1) : "");
+    engine.model = mode === "nemochonk" ? "NemoChonk 95B · Heretic" : (mode === "ultra" ? "Qwen4 Unbound" : "Qwen4 Heretic v3") + (mode ? " · " + mode[0].toUpperCase() + mode.slice(1) : "");
     requests.forEach(r => { r.id = r.time; });
     renderMonitor(live, hardware, hardware_static, engine, history, requests[0], requests, totals, requests.length);
     renderConvCache(conversation_cache);
