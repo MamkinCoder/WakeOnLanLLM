@@ -66,10 +66,13 @@ if(lab){
   })
   const choices=[...lab.querySelectorAll('[data-mode]')]
   const modeState=lab.querySelector('#mode-state')
-  const labels={compact:'Compact',balanced:'Balanced',ultra:'Ultra'}
+  const labels={compact:'Compact',balanced:'Balanced',ultra:'Ultra',nemochonk:'NemoChonk'}
   let revision=0,posting=false
   function renderMode(data){
     const {selected,current}=data.mode
+    const single=current==='nemochonk'
+    document.querySelector('#mode-parallel').textContent=single?'01':'02'
+    document.querySelector('#mode-parallel-label').textContent=single?'запрос за раз':'запроса одновременно'
     const pending=selected!==current
     const cooldown=data.cooldown||0
     for(const button of choices){
@@ -77,7 +80,7 @@ if(lab){
       button.setAttribute('aria-pressed',String(chosen))
       button.disabled=chosen||posting||cooldown>0||data.switching
     }
-    lab.querySelector('#monitor-mode').textContent=' · '+labels[current]
+    lab.querySelector('#monitor-mode').textContent=current==='nemochonk'?'NemoChonk 95B · Heretic':'Qwen4 Unbound · '+labels[current]
     let text='Выбран '+labels[selected]
     if(data.mode_error)text='Не удалось переключить. Остался '+labels[current]
     else if(pending){
@@ -132,7 +135,7 @@ if(lab){
       set('generated',format(live?.generated))
       set('experts',pair(engine?.expert_slots,engine?.experts))
       set('context',format(engine?.max_context))
-      set('lanes',format(live?.parallel))
+      set('lanes',format(live?.parallel??(engine&&data.mode?.current==='nemochonk'?1:null)))
       set('last-decode',format(last?.decode_tok_s))
       set('first',Number.isFinite(last?.first_engine_token_s)?format(last.first_engine_token_s)+' с':'—')
       set('cache',pair(last?.reused,last?.prompt_total))

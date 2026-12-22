@@ -5,12 +5,26 @@ import (
 	"io"
 )
 
+type imageSupport bool
+
+func (v *imageSupport) UnmarshalJSON(b []byte) error {
+	switch string(b) {
+	case "0":
+		*v = false
+	case "1":
+		*v = true
+	default:
+		return json.Unmarshal(b, (*bool)(v))
+	}
+	return nil
+}
+
 type Snapshot struct {
 	Engine struct {
-		Context  *int  `json:"max_context"`
-		Experts  *int  `json:"experts"`
-		Resident *int  `json:"expert_slots"`
-		Images   *bool `json:"images"`
+		Context  *int          `json:"max_context"`
+		Experts  *int          `json:"experts"`
+		Resident *int          `json:"expert_slots"`
+		Images   *imageSupport `json:"images"`
 	} `json:"engine"`
 	Live struct {
 		State     string   `json:"state"`

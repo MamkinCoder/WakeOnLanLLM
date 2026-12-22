@@ -29,7 +29,9 @@ func engineIdle(client *http.Client, target string) bool {
 	}
 	defer resp.Body.Close()
 	var d struct {
-		Live struct {
+		Engine struct{ Arch string }
+		Live   struct {
+			State                               string
 			Running, Queued, Waiting, Admitting *int
 			Outside                             int `json:"outside_slots"`
 		}
@@ -37,12 +39,19 @@ func engineIdle(client *http.Client, target string) bool {
 	if resp.StatusCode != 200 || json.NewDecoder(resp.Body).Decode(&d) != nil {
 		return false
 	}
-	for _, n := range []*int{d.Live.Running, d.Live.Queued, d.Live.Waiting, d.Live.Admitting} {
+	if d.Live.Queued == nil || *d.Live.Queued != 0 || d.Live.Outside != 0 {
+		return false
+	}
+	nemo := d.Engine.Arch == "nemochonk"
+	for _, n := range []*int{d.Live.Running, d.Live.Waiting, d.Live.Admitting} {
+		if n == nil && nemo {
+			continue
+		}
 		if n == nil || *n != 0 {
 			return false
 		}
 	}
-	return d.Live.Outside == 0
+	return !nemo || d.Live.State == "idle"
 }
 
 func changeMode(client *http.Client, target, mode string) int {

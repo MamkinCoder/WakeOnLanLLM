@@ -1,6 +1,6 @@
 # dovibecodilovka labs
 
-Raspberry Pi gateway for one shared Strata Qwen4 model. People register with one shared passcode. Each gets a personal OpenAI API key shown once. The public page shows a token leaderboard and the PC state. Requests queue at the gateway; at most two reach Strata at once. A request to an off PC sends wake-on-LAN and waits up to eight minutes for Strata.
+Raspberry Pi gateway for one shared Strata model. People register with one shared passcode. Each gets a personal OpenAI API key shown once. The public page shows a token leaderboard and the PC state. Requests queue at the gateway; at most two reach Strata at once. A request to an off PC sends wake-on-LAN and waits up to eight minutes for Strata.
 
 The gateway keeps only account names, avatar choices, hashed API keys, and usage totals. It does not store prompts or responses. A lost key requires manual account reset from the Pi data file; there is no login or recovery flow.
 
@@ -17,6 +17,8 @@ Download [Unbound v2.0](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-St
 Build the idle proxy with `GOOS=linux GOARCH=amd64 go build -o strata-idle ./cmd/strata-idle`. Install it as root at `/opt/qwen4/strata-idle` and install the two Strata units from `deploy/` under `/etc/systemd/system/`. Adjust the model user and paths for a different host. On first install run `sudo install -d /var/lib/strata-idle && sudo ln -s /home/ya/strata/compact.json /var/lib/strata-idle/current.json`. Remove any old service override that pins a single pack. Run `sudo systemctl daemon-reload` and `sudo systemctl enable --now strata-idle.service`. The idle service starts the model on boot and starts it again on demand. Restrict its port 8081 to trusted clients. Strata itself listens on loopback port 8083.
 
 The gateway reads filtered counters from `/strata/stats`. Health, model listing and telemetry never start the model or extend its idle timer. Check `/health` on port 8083 for the loaded model and port 8081 for the idle proxy. The requested context is 262144 tokens with INT8 KV. This does not guarantee two full contexts fit simultaneously.
+
+For NemoChonk, place the Heretic Compact pack, DMTP5 shard, prepared `tokenizer-serve/` and HIP engine under `~/strata/nemochonk-heretic/`. Run `python /path/to/deploy/prepare-nemochonk.py` from `~/strata`. This preset uses 12 CPU threads, 19 GiB of expert RAM and 32K text-only context. Start a fresh session when switching families.
 
 Anyone can select a shared pack once per minute via the lab. The Pi persists the choice, waits for running jobs, and applies it through the private idle controller. Changing packs clears the model context cache. Switching never wakes a sleeping machine. The API name stays `qwen4-35b-a3b`.
 
