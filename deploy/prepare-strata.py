@@ -22,10 +22,15 @@ else:
     mtp = folder / "Qwen4-35B-A3B-MTP.strata"
 table = folder / "Qwen4-35B-A3B-PLE-Q4.gguf"
 vision = folder / "Qwen4-35B-A3B-Vision.strata"
+cpu_reader = engine / "strata-vision"
+gpu_reader = engine / "strata-vision-hip"
+gpu_vision = build != "Ultra"
 tokenizer = {name: folder / "tokenizer" / name for name in qwen.HF_DIR_LAYOUT}
-for path in [model, table, mtp, vision, *tokenizer.values(), engine / "strata", engine / "strata-vision"]:
+for path in [model, table, mtp, vision, *tokenizer.values(), engine / "strata", cpu_reader]:
     if not path.is_file():
         sys.exit(f"Missing {path}")
+if gpu_vision and not gpu_reader.is_file():
+    sys.exit(f"Missing {gpu_reader}")
 geometry = subprocess.check_output([engine / "strata", "--geometry"], text=True).strip()
 if geometry != "q4_lite":
     sys.exit(f"Expected q4_lite, got {geometry}")
@@ -53,11 +58,13 @@ config = {
     qwen.MTP_CONFIG_KEY: str(paths["mtp_rt"]),
     qwen.MTP_MODE_KEY: "on",
     qwen.MTP_SPEC_CONFIG_KEY: 3 if build == "Ultra" else 4,
-    "vision": qwen.main_vision_section(engine / "strata-vision", paths, 1024, gpu=False),
+    "vision": qwen.main_vision_section(gpu_reader if gpu_vision else cpu_reader, paths, 1024, gpu=gpu_vision, cpu_exe=cpu_reader),
 }
 config["args"] += ["--pcie-frac", "0.50"]
 if build == "Balanced":
     config["args"] += ["--kv-resident", "20480"]
+    config["user_args"] = ["--pool-workers", "7", "--pool-cores", "1,2,3,4,5,6,7"]
+    config["args"] += config["user_args"]
     config["env"]["STRATA_KV_HOST_LAZY"] = "1"
 if build != "Ultra":
     config["qwen4_draft_vocab"] = "cyrillic"
