@@ -23,7 +23,7 @@ config = {
     "model_name": "qwen4-35b-a3b",
     "arch": "muse-glimmer",
     "log": str(folder / "run.log"),
-    "lib_dirs": [str(runtime)],
+    "lib_dirs": ["/mnt/models/rocm-10.2.0/lib", str(runtime)],
     "port": 8083,
     "host": "127.0.0.1",
     "backend": "hip",

@@ -22,7 +22,7 @@ config = {
     "arch": "nemochonk",
     "family": "nemochonk",
     "log": str(folder / "run.log"),
-    "lib_dirs": [str(engine.parent)],
+    "lib_dirs": ["/mnt/models/rocm-10.2.0/lib", str(engine.parent)],
     "port": 8083,
     "host": "127.0.0.1",
     "backend": "hip",

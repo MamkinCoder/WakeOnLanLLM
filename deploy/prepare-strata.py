@@ -45,7 +45,7 @@ config = {
     "tokenizer": str(paths["pack"] / "tokenizer"),
     "model_name": "qwen4-35b-a3b",
     "arch": setup.QWEN4_FAMILIES[qwen.FAMILY]["arch"],
-    "lib_dirs": [str(engine)],
+    "lib_dirs": ["/mnt/models/rocm-10.2.0/lib", str(engine)],
     "log": str(root / "engine.log"),
     "expert_profile_save": str(folder / f"{build.lower()}.bin"),
     "expert_profile_save_every": 1,
