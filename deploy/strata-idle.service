@@ -1,7 +1,7 @@
 [Unit]
 Description=Strata idle and on-demand proxy
-After=network-online.target strata-qwen4.service
-Wants=network-online.target strata-qwen4.service
+After=network-online.target
+Wants=network-online.target
 RequiresMountsFor=/opt/qwen4
 
 [Service]

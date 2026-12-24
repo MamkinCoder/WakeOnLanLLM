@@ -17,7 +17,7 @@ if(lab){
   const set=(name,value)=>{fields[name].textContent=value}
   const template=document.querySelector('#prices-template')
   const tabs=[...lab.querySelectorAll('[role="tab"]')]
-  const panels=[document.querySelector('#panel-pc'),document.querySelector('#panel-strata'),document.querySelector('#panel-cost')]
+  const panels=[document.querySelector('#panel-pc'),document.querySelector('#panel-strata'),document.querySelector('#panel-radiance'),document.querySelector('#panel-cost')]
   const summary=(input,output)=>'Вход: '+format(input)+' · выход: '+format(output)+' · всего: '+format(input+output)+' токенов'
   function currency(value){return '$'+value.toLocaleString('en-US',{minimumFractionDigits:value<0.01?4:2,maximumFractionDigits:value<0.01?4:2})}
   function showPrices(holder,input,output,biggest){
@@ -171,6 +171,22 @@ if(lab){
       set('hit',Number.isFinite(last?.hit_rate)?format(last.hit_rate*100)+'%':'—')
       set('output',format(last?.output_tokens))
       set('vision',engine?.images==null?'—':engine.images?'Включена':'Выключена')
+      const rad=data.radiance
+      const radStates={done:'Готова к работе',running:'Пишет ответ',waiting:'Запросы ждут'}
+      document.querySelector('#radiance-status').textContent=rad?radStates[rad.running>0?'running':rad.waiting>0?'waiting':'done']:'Radiance выключен или недоступен'
+      set('rad-version',rad?rad.model+' · v'+rad.version:null)
+      set('rad-uptime',rad&&rad.uptime_s>0?(rad.uptime_s>=3600?Math.floor(rad.uptime_s/3600)+' ч '+Math.floor(rad.uptime_s%3600/60)+' мин':Math.floor(rad.uptime_s/60)+' мин '+Math.floor(rad.uptime_s%60)+' с'):null)
+      set('rad-decode',rad?format(Number(rad.decode_tps.toFixed(1))):null)
+      set('rad-prefill',rad?format(Number(rad.prefill_tps.toFixed(1))):null)
+      set('rad-draft',rad&&rad.draft_accept>0?format(rad.draft_accept*100)+'%':null)
+      set('rad-requests',rad?format(rad.total_requests):null)
+      const radLast=rad&&rad.requests&&rad.requests[0]
+      set('rad-last-decode',radLast?format(Number(radLast.tps.toFixed(1))):null)
+      set('rad-last-first',radLast&&radLast.ttft_s>0?radLast.ttft_s.toFixed(2)+' с':null)
+      set('rad-cache',rad&&rad.prefix_hit_rate>0?format(rad.prefix_hit_rate*100)+'%':null)
+      set('rad-kv',rad&&rad.kv_tokens_total?format(rad.kv_tokens_used)+' / '+format(rad.kv_tokens_total):null)
+      set('rad-context',rad&&rad.kv_tokens_max?format(rad.kv_tokens_max):null)
+      set('rad-running',rad?format(rad.running)+' / '+format(rad.waiting):null)
       set('activity',format(data.active)+' / '+format(data.queued))
       set('requests',format(data.requests))
       set('tokens',format(data.prompt_tokens+data.completion_tokens))

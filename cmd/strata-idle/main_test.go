@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -36,7 +37,7 @@ func TestUnloadedStrataAcceptsGeneration(t *testing.T) {
 	defer cancel()
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{}`)).WithContext(ctx)
-	handler(c, u, u).ServeHTTP(w, r)
+	handler(c, u).ServeHTTP(w, r)
 	if w.Code != 200 || requests.Load() != 1 || c.active != 0 || c.last.IsZero() {
 		t.Fatal("generation did not reach unloaded Strata or reset the shutdown timer")
 	}
@@ -60,7 +61,7 @@ func TestHealthDoesNotWakeModelAndStreamsPassThrough(t *testing.T) {
 	u, _ := url.Parse(upstream.URL)
 	var starts atomic.Int32
 	c := &controller{last: time.Now(), start: func(context.Context) error { starts.Add(1); return nil }}
-	h := handler(c, u, u)
+	h := handler(c, u)
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "/health", nil))
 	if w.Code != 200 || starts.Load() != 0 {
@@ -152,7 +153,7 @@ func TestSwitchSafety(t *testing.T) {
 		r := httptest.NewRequest("POST", "/strata/mode", nil)
 		r.Header.Set("X-Lab-Mode", mode)
 		w := httptest.NewRecorder()
-		c.selectMode(w, r, nil, mustURL(), mustURL())
+		c.selectMode(w, r, nil, mustURL())
 		if w.Code != code {
 			t.Error(w.Code)
 		}
@@ -163,7 +164,7 @@ func TestRestartWhileBusy(t *testing.T) {
 	calls := 0
 	c := &controller{active: 1, restart: func(context.Context) error { calls++; return nil }}
 	target, _ := url.Parse("http://localhost:8083")
-	h := handler(c, target, target)
+	h := handler(c, target)
 	send := func(addr, confirm string) int {
 		r := httptest.NewRequest("POST", "/strata/restart", nil)
 		r.RemoteAddr = addr
@@ -185,3 +186,108 @@ func mustURL() *url.URL {
 	}
 	return u
 }
+
+func TestRadianceRoutingAndStats(t *testing.T) {
+	marker := t.TempDir() + "/engine"
+	engineMarker = marker
+	var strataCalls int
+	strataServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		strataCalls++
+		if r.URL.Path == "/health" {
+			io.WriteString(w, `{"status":"ok"}`)
+			return
+		}
+		io.WriteString(w, `{"from":"strata"}`)
+	}))
+	defer strataServer.Close()
+	radServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/health":
+			io.WriteString(w, `{"status":"ok"}`)
+		case "/stats":
+			io.WriteString(w, `{"model":"qwen4-35b-a3b","version":"2.12.0"}`)
+		default:
+			io.WriteString(w, `{"from":"radiance"}`)
+		}
+	}))
+	defer radServer.Close()
+	radTargetURL = radServer.URL
+	strataTarget, _ := url.Parse(strataServer.URL)
+
+	os.WriteFile(marker, []byte("strata"), 0o644)
+	c := &controller{start: func(ctx context.Context) error { return nil }}
+	h := handler(c, strataTarget)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{}`)))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "strata") {
+		t.Fatalf("strata routing: %d %s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/radiance/stats", nil))
+	if w.Code != 404 {
+		t.Fatalf("radiance stats under strata engine: %d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/health", nil))
+	if !strings.Contains(w.Body.String(), `"engine":"strata"`) {
+		t.Fatalf("health engine: %s", w.Body.String())
+	}
+
+	os.WriteFile(marker, []byte("radiance"), 0o644)
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{}`)))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "radiance") {
+		t.Fatalf("radiance routing: %d %s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/radiance/stats", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"version":"2.12.0"`) {
+		t.Fatalf("radiance stats: %d %s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/health", nil))
+	if !strings.Contains(w.Body.String(), `"engine":"radiance"`) {
+		t.Fatalf("health engine: %s", w.Body.String())
+	}
+}
+
+func TestRadianceModeSwitchStopsPreviousEngine(t *testing.T) {
+	marker := t.TempDir() + "/engine"
+	engineMarker = marker
+	os.WriteFile(marker, []byte("strata"), 0o644)
+	dir := t.TempDir()
+	configLink = dir + "/current.json"
+	var calls []string
+	startStop = func(ctx context.Context, action, unit string) error {
+		calls = append(calls, action+":"+unit)
+		return nil
+	}
+	strataPath := dir + "/compact.json"
+	os.WriteFile(strataPath, []byte(`{}`), 0o644)
+	os.Symlink(strataPath, configLink)
+	strataTarget, _ := url.Parse("http://127.0.0.1:8083")
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path == "/metrics" {
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"engine":{"arch":"qwen4exp"},"live":{"state":"unloaded","running":0,"queued":0,"waiting":0,"admitting":0,"outside_slots":0}}`))}, nil
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"status":"ok"}`))}, nil
+	})}
+	code := changeMode(client, strataTarget, "radiance")
+	if code != 204 {
+		t.Fatalf("switch code: %d (%v)", code, calls)
+	}
+	want := []string{"is-active:strata-qwen4.service", "stop:strata-qwen4.service", "start:" + radianceService}
+	joined := strings.Join(calls, ",")
+	for _, step := range want {
+		if !strings.Contains(joined, step) {
+			t.Fatalf("switch sequence missing %s: %v", step, calls)
+		}
+	}
+	if b, err := os.ReadFile(marker); err != nil || string(b) != "radiance" {
+		t.Fatalf("engine marker: %v %s", err, marker)
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

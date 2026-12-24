@@ -62,6 +62,13 @@ func (g *gateway) labStats(w http.ResponseWriter, r *http.Request) {
 				result["strata"] = m
 			}
 		}
+		if mode.Current == "radiance" {
+			if body, err := g.upstreamRead(r, "/radiance/stats", 65536); err == nil {
+				if m, ok := strata.ReadRadiance(bytes.NewReader(body)); ok {
+					result["radiance"] = m
+				}
+			}
+		}
 	}
 	json.NewEncoder(w).Encode(result)
 }

@@ -14,10 +14,15 @@ import (
 )
 
 const (
-	configLink       = "/var/lib/strata-idle/current.json"
-	engineMarker     = "/var/lib/strata-idle/engine"
-	strataService    = "strata-qwen4.service"
-	radianceService  = "radiance.service"
+	strataService   = "strata-qwen4.service"
+	radianceService = "radiance.service"
+)
+
+var (
+	configLink   = "/var/lib/strata-idle/current.json"
+	radTargetURL = "http://127.0.0.1:8084"
+	engineMarker = "/var/lib/strata-idle/engine"
+	startStop    = systemctlSvc
 )
 
 func systemctlSvc(ctx context.Context, action, unit string) error {
@@ -38,11 +43,37 @@ func writeEngine(name string) {
 	}
 }
 
-func activeTarget(strataTarget, radTarget *url.URL) *url.URL {
+func activeTarget(strataTarget *url.URL) *url.URL {
 	if activeEngine() == "radiance" {
+		radTarget, _ := url.Parse(radTargetURL)
 		return radTarget
 	}
 	return strataTarget
+}
+
+func radTarget() *url.URL {
+	u, _ := url.Parse(radTargetURL)
+	return u
+}
+
+func stopEngine(ctx context.Context) error {
+	if activeEngine() == "radiance" {
+		return startStop(ctx, "stop", radianceService)
+	}
+	return startStop(ctx, "stop", strataService)
+}
+
+func startEngine(ctx context.Context, client *http.Client, strataTarget *url.URL) error {
+	if activeEngine() == "radiance" {
+		if err := startStop(ctx, "start", radianceService); err != nil {
+			return err
+		}
+		return waitReady(ctx, client, radTargetURL)
+	}
+	if err := startStop(ctx, "start", strataService); err != nil {
+		return err
+	}
+	return waitReady(ctx, client, strataTarget.String())
 }
 
 func setConfig(path string) error {
@@ -87,7 +118,7 @@ func engineIdle(client *http.Client, target string) bool {
 	return unloaded || !serial || d.Live.State == "idle"
 }
 
-func changeMode(client *http.Client, strataTarget, radTarget *url.URL, mode string) int {
+func changeMode(client *http.Client, strataTarget *url.URL, mode string) int {
 	if !strata.ValidMode(mode) {
 		return 400
 	}
@@ -98,29 +129,26 @@ func changeMode(client *http.Client, strataTarget, radTarget *url.URL, mode stri
 		if activeEngine() == "radiance" {
 			return 204
 		}
-		running := systemctlSvc(ctx, "is-active", strataService) == nil
-		if running && !engineIdle(client, strataTarget.String()) {
-			return 409
-		}
-		if running {
-			if err := systemctlSvc(ctx, "stop", strataService); err != nil {
-				return 503
+		prev := activeEngine()
+		if prev == "strata" {
+			running := startStop(ctx, "is-active", strataService) == nil
+			if running && !engineIdle(client, strataTarget.String()) {
+				return 409
 			}
-		}
-		if err := systemctlSvc(ctx, "start", radianceService); err != nil {
 			if running {
-				systemctlSvc(context.Background(), "start", strataService)
+				if err := startStop(ctx, "stop", strataService); err != nil {
+					return 503
+				}
 			}
-			return 503
-		}
-		if waitReady(ctx, client, radTarget.String()) != nil {
-			systemctlSvc(context.Background(), "stop", radianceService)
-			if running {
-				systemctlSvc(context.Background(), "start", strataService)
-			}
-			return 503
 		}
 		writeEngine("radiance")
+		if err := startEngine(ctx, client, strataTarget); err != nil {
+			writeEngine(prev)
+			if prev == "strata" {
+				startStop(context.Background(), "start", strataService)
+			}
+			return 503
+		}
 		return 204
 	}
 
@@ -129,43 +157,40 @@ func changeMode(client *http.Client, strataTarget, radTarget *url.URL, mode stri
 	if err != nil {
 		return 500
 	}
-	if activeEngine() == "radiance" {
-		if err := systemctlSvc(ctx, "stop", radianceService); err != nil {
+	switching := activeEngine() == "radiance"
+	if switching {
+		if err := stopEngine(ctx); err != nil {
 			return 503
 		}
-		writeEngine("strata")
 	}
-	if old == path {
+	if old == path && !switching {
 		return 204
 	}
 	if _, err := os.Stat(path); err != nil {
 		return 503
 	}
-	running := systemctlSvc(ctx, "is-active", strataService) == nil
-	if running && !engineIdle(client, strataTarget.String()) {
-		return 409
+	if !switching {
+		running := startStop(ctx, "is-active", strataService) == nil
+		if running && !engineIdle(client, strataTarget.String()) {
+			return 409
+		}
 	}
 	if err := setConfig(path); err != nil {
 		return 500
 	}
-	if !running {
+	if err := startEngine(ctx, client, strataTarget); err != nil {
+		if err := setConfig(old); err != nil {
+			log.Printf("restore model config: %v", err)
+		}
+		startStop(context.Background(), "start", strataService)
 		writeEngine("strata")
-		return 204
-	}
-	if err := systemctlSvc(ctx, "restart", strataService); err == nil && waitReady(ctx, client, strataTarget.String()) == nil {
-		writeEngine("strata")
-		return 204
-	}
-	if err := setConfig(old); err != nil {
-		log.Printf("restore model config: %v", err)
-	} else if err := systemctlSvc(context.Background(), "restart", strataService); err != nil {
-		log.Printf("restore model service: %v", err)
+		return 503
 	}
 	writeEngine("strata")
-	return 503
+	return 204
 }
 
-func (c *controller) selectMode(w http.ResponseWriter, r *http.Request, client *http.Client, target, radTarget *url.URL) {
+func (c *controller) selectMode(w http.ResponseWriter, r *http.Request, client *http.Client, strataTarget *url.URL) {
 	mode := r.Header.Get("X-Lab-Mode")
 	if !strata.ValidMode(mode) {
 		http.Error(w, "invalid mode", 400)
@@ -180,7 +205,7 @@ func (c *controller) selectMode(w http.ResponseWriter, r *http.Request, client *
 		w.WriteHeader(409)
 		return
 	}
-	code := changeMode(client, target, radTarget, mode)
+	code := changeMode(client, strataTarget, mode)
 	if code != 409 {
 		log.Printf("model %s: %d", mode, code)
 	}

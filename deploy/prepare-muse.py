@@ -15,7 +15,7 @@ for path in [engine, model, draft, vision, root / "control/serve/muse_kind.py"]:
         raise SystemExit(f"Missing {path}")
 config = {
     "exe": str(engine),
-    "args": ["--model", str(model), "--ctx", "131072", "--parallel", "1", "--kv", "auto",
+    "args": ["--model", str(model), "--ctx", "262144", "--parallel", "1", "--kv", "auto",
              "--draft", str(draft), "--mmproj", str(vision), "--vision-mode",
              "gpu" if engine == hip_vision else "cpu"],
     "cwd": str(root / "control"),
