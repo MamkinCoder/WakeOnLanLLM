@@ -9,13 +9,10 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
-	"net/url"
 	"os"
 	"os/exec"
 	"sync"
 	"time"
-
-	"github.com/MamkinCoder/WakeOnLanLLM/internal/strata"
 )
 
 type controller struct {
@@ -64,9 +61,10 @@ func (c *controller) shutdownIfIdle(now time.Time, idle time.Duration) error {
 	return c.poweroff()
 }
 
-func waitReady(ctx context.Context, client *http.Client, target string) error {
+func waitReady(ctx context.Context, client *http.Client) error {
+	target := radTargetURL + "/health"
 	for {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, target+"/health", nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 		if err != nil {
 			return err
 		}
@@ -85,11 +83,10 @@ func waitReady(ctx context.Context, client *http.Client, target string) error {
 	}
 }
 
-func handler(c *controller, strataTarget *url.URL) http.Handler {
-	radTarget := radTarget()
+func handler(c *controller) http.Handler {
 	metricsClient := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	proxy := &httputil.ReverseProxy{Rewrite: func(req *httputil.ProxyRequest) {
-		req.SetURL(activeTarget(strataTarget))
+		req.SetURL(radTarget())
 		req.Out.Header.Del("Authorization")
 	}}
 	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
@@ -97,79 +94,31 @@ func handler(c *controller, strataTarget *url.URL) http.Handler {
 		http.Error(w, "model unavailable", http.StatusBadGateway)
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "POST" && r.URL.Path == "/strata/restart" {
-			c.restartStrata(w, r)
+		if r.Method == "POST" && r.URL.Path == "/restart" {
+			c.restartModel(w, r)
 			return
 		}
-		if r.Method == "POST" && r.URL.Path == "/strata/mode" {
-			c.selectMode(w, r, metricsClient, strataTarget)
+		if r.Method == "POST" && r.URL.Path == "/mode" {
+			c.selectModel(w, r, metricsClient)
 			return
 		}
-		if r.Method == "GET" && r.URL.Path == "/radiance/stats" {
-			if activeEngine() != "radiance" {
-				http.NotFound(w, r)
-				return
-			}
-			req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, radTarget.String()+"/stats", nil)
-			if err != nil {
-				w.WriteHeader(503)
-				return
-			}
-			resp, err := metricsClient.Do(req)
-			if err != nil {
-				w.WriteHeader(503)
-				return
-			}
-			defer resp.Body.Close()
-			io.Copy(w, resp.Body)
+		if r.Method == "GET" && r.URL.Path == "/stats" {
+			statsClient(w, r, metricsClient)
+			return
+		}
+		if r.Method == "GET" && r.URL.Path == "/models" {
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(modelList())
 			return
 		}
 		if r.URL.Path == "/health" {
 			w.Header().Set("Content-Type", "application/json")
-			engine := "strata"
-			if activeEngine() == "radiance" {
-				engine = "radiance"
-			}
-			json.NewEncoder(w).Encode(map[string]string{"status": "ok", "model": "qwen4-35b-a3b", "engine": engine})
+			json.NewEncoder(w).Encode(map[string]string{"status": "ok", "model": "qwen4-35b-a3b", "loaded": activeModel()})
 			return
 		}
 		if r.URL.Path == "/v1/models" {
 			w.Header().Set("Content-Type", "application/json")
 			w.Write([]byte(`{"object":"list","data":[{"id":"qwen4-35b-a3b","object":"model","owned_by":"qwen"}]}`))
-			return
-		}
-		if r.Method == http.MethodGet && (r.URL.Path == "/strata/stats" || r.URL.Path == "/strata/monitor" || r.URL.Path == "/strata/heat") {
-			endpoint := "/metrics"
-			if r.URL.Path == "/strata/heat" {
-				endpoint = "/api/expert-heat"
-			}
-			req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, strataTarget.String()+endpoint, nil)
-			if err != nil {
-				w.WriteHeader(503)
-				return
-			}
-			resp, err := metricsClient.Do(req)
-			if err != nil {
-				w.WriteHeader(503)
-				return
-			}
-			defer resp.Body.Close()
-			var m any
-			var ok bool
-			switch r.URL.Path {
-			case "/strata/monitor":
-				m, ok = strata.Monitor(resp.Body)
-			case "/strata/heat":
-				m, ok = strata.ReadHeat(resp.Body)
-			default:
-				m, ok = strata.Read(resp.Body)
-			}
-			if !ok || resp.StatusCode != 200 {
-				w.WriteHeader(503)
-				return
-			}
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(m)
 			return
 		}
 		if r.Method != http.MethodPost || (r.URL.Path != "/v1/chat/completions" && r.URL.Path != "/v1/completions") {
@@ -191,26 +140,50 @@ func handler(c *controller, strataTarget *url.URL) http.Handler {
 	})
 }
 
+func statsClient(w http.ResponseWriter, r *http.Request, client *http.Client) {
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, radTargetURL+"/stats", nil)
+	if err != nil {
+		w.WriteHeader(503)
+		return
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		w.WriteHeader(503)
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		w.WriteHeader(503)
+		return
+	}
+	io.Copy(w, resp.Body)
+}
+
 func main() {
 	shutdownIdle := 40 * time.Minute
-	if value := os.Getenv("STRATA_SHUTDOWN_IDLE_TIMEOUT"); value != "" {
+	if value := os.Getenv("RADIANCE_SHUTDOWN_IDLE_TIMEOUT"); value != "" {
 		parsed, err := time.ParseDuration(value)
 		if err != nil || parsed <= 0 {
-			log.Fatal("invalid STRATA_SHUTDOWN_IDLE_TIMEOUT")
+			log.Fatal("invalid RADIANCE_SHUTDOWN_IDLE_TIMEOUT")
 		}
 		shutdownIdle = parsed
 	}
-	strataTarget, _ := url.Parse("http://127.0.0.1:8083")
 	client := &http.Client{Timeout: 2 * time.Second}
 	c := &controller{last: time.Now()}
 	c.start = func(ctx context.Context) error {
-		return startEngine(ctx, client, strataTarget)
-	}
-	c.restart = func(ctx context.Context) error {
-		if err := stopEngine(ctx); err != nil {
+		if err := startStop(ctx, "start", radianceService); err != nil {
 			return err
 		}
-		return startEngine(ctx, client, strataTarget)
+		return waitReady(ctx, client)
+	}
+	c.restart = func(ctx context.Context) error {
+		if err := startStop(ctx, "stop", radianceService); err != nil {
+			return err
+		}
+		if err := startStop(ctx, "start", radianceService); err != nil {
+			return err
+		}
+		return waitReady(ctx, client)
 	}
 	c.poweroff = func() error { return exec.Command("/usr/bin/systemctl", "poweroff").Run() }
 	watcher := &desktopWatcher{activity: make(map[string]*desktopActivity)}
@@ -225,11 +198,11 @@ func main() {
 			}
 		}
 	}()
-	server := &http.Server{Addr: ":8081", Handler: handler(c, strataTarget), ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{Addr: ":8081", Handler: handler(c), ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }
 
-func (c *controller) restartStrata(w http.ResponseWriter, r *http.Request) {
+func (c *controller) restartModel(w http.ResponseWriter, r *http.Request) {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil || host != "10.77.0.1" || r.Header.Get("X-Lab-Restart") != "confirm" {
 		w.WriteHeader(403)
@@ -247,11 +220,11 @@ func (c *controller) restartStrata(w http.ResponseWriter, r *http.Request) {
 	c.lastRestart = time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Second)
 	defer cancel()
-	log.Printf("Lab restarting Strata with %d active requests", c.active)
+	log.Printf("Lab restarting the model with %d active requests", c.active)
 	err = c.restart(ctx)
 	c.last = time.Now()
 	if err != nil {
-		log.Printf("Strata restart: %v", err)
+		log.Printf("model restart: %v", err)
 		w.WriteHeader(503)
 		return
 	}

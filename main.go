@@ -91,7 +91,6 @@ type gateway struct {
 	client               *http.Client
 	probe                *http.Client
 	slots                chan struct{}
-	museSlot             chan struct{}
 	queued               atomic.Int64
 	waking               atomic.Int64
 	lastRate             float64
@@ -114,9 +113,9 @@ func main() {
 	}
 	password := os.Getenv("REGISTRATION_PASSWORD")
 	secret := os.Getenv("STATE_SECRET")
-	upstream, err := url.Parse(os.Getenv("STRATA_URL"))
+	upstream, err := url.Parse(os.Getenv("RADIANCE_URL"))
 	if err != nil || upstream.Host == "" || upstream.Scheme != "http" || len(password) < 16 || len(secret) < 16 {
-		log.Fatal("set STRATA_URL (http), REGISTRATION_PASSWORD and STATE_SECRET (at least 16 characters each)")
+		log.Fatal("set RADIANCE_URL (http), REGISTRATION_PASSWORD and STATE_SECRET (at least 16 characters each)")
 	}
 	var mac net.HardwareAddr
 	if value := os.Getenv("PC_MAC"); value != "" {
@@ -131,7 +130,7 @@ func main() {
 	}
 	g := &gateway{dataPath: dataPath, password: password, stateSecret: secret, upstream: upstream,
 		client: &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: 2}, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }},
-		probe:  &http.Client{Timeout: 2 * time.Second}, slots: make(chan struct{}, 2), museSlot: make(chan struct{}, 1),
+		probe:  &http.Client{Timeout: 2 * time.Second}, slots: make(chan struct{}, 1),
 		mac: mac, broadcast: os.Getenv("WOL_BROADCAST"), failed: make(map[string][]time.Time)}
 	if g.broadcast == "" {
 		g.broadcast = "255.255.255.255:9"
@@ -162,16 +161,13 @@ func main() {
 	mux.HandleFunc("GET /status", g.status)
 	mux.HandleFunc("GET /lab/stats", g.labStats)
 	mux.HandleFunc("POST /lab/mode", g.selectMode)
-	mux.HandleFunc("POST /lab/restart", g.restartStrata)
+	mux.HandleFunc("POST /lab/restart", g.restartModel)
 	go func() {
 		for {
 			g.syncMode()
 			time.Sleep(5 * time.Second)
 		}
 	}()
-	mux.HandleFunc("GET /lab/strata/metrics", g.monitor)
-	mux.HandleFunc("GET /lab/strata/api/expert-heat", g.monitor)
-	mux.HandleFunc("GET /lab/strata/{file}", monitorAsset)
 	mux.HandleFunc("GET /v1/models", g.models)
 	mux.HandleFunc("POST /v1/chat/completions", g.proxy)
 	mux.HandleFunc("POST /v1/completions", g.proxy)
@@ -395,7 +391,6 @@ var contextProfiles = []struct {
 }{
 	{"qwen4-128k", 131072},
 	{"qwen4-256k", 262144},
-	{"qwen4-512k", 524288},
 }
 
 func (g *gateway) models(w http.ResponseWriter, r *http.Request) {
@@ -635,31 +630,11 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 		writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
 		return
 	}
-	var mode string
-	for {
-		if err := g.waitMode(r.Context()); err != nil {
-			writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
-			return
-		}
-		g.mu.Lock()
-		mode = g.choice().Current
-		g.mu.Unlock()
-		if mode != "muse" {
-			break
-		}
-		if !g.acquire(r.Context(), g.museSlot) {
-			return
-		}
-		g.mu.Lock()
-		choice := g.choice()
-		g.mu.Unlock()
-		if choice.Current == mode && choice.Selected == mode {
-			defer func() { <-g.museSlot }()
-			break
-		}
-		<-g.museSlot
+	if err := g.waitMode(r.Context()); err != nil {
+		writeWaitError(w, err.Error(), 503, heartbeat.stop(), options.Stream)
+		return
 	}
-	body = upstreamBody(body, mode, r.URL.Path == "/v1/chat/completions")
+	body = upstreamBody(body, r.URL.Path == "/v1/chat/completions")
 	u := *g.upstream
 	u.Path = r.URL.Path
 	up, err := http.NewRequestWithContext(r.Context(), "POST", u.String(), bytes.NewReader(body))
@@ -771,12 +746,12 @@ func (g *gateway) proxy(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func upstreamBody(body []byte, mode string, chat bool) []byte {
+func upstreamBody(body []byte, chat bool) []byte {
 	var request map[string]json.RawMessage
 	if json.Unmarshal(body, &request) != nil || request == nil {
 		return body
 	}
-	changed := chat && mapReasoningEffort(request, mode)
+	changed := chat && mapReasoningEffort(request)
 	var model string
 	if json.Unmarshal(request["model"], &model) == nil {
 		for _, profile := range contextProfiles {
@@ -797,11 +772,8 @@ func upstreamBody(body []byte, mode string, chat bool) []byte {
 	return updated
 }
 
-func mapReasoningEffort(request map[string]json.RawMessage, mode string) bool {
+func mapReasoningEffort(request map[string]json.RawMessage) bool {
 	aliases := map[string]string{"minimal": "low", "medium": "high", "max": "xhigh"}
-	if mode == "muse" {
-		delete(aliases, "medium")
-	}
 	mapField := func(fields map[string]json.RawMessage) bool {
 		var effort string
 		if json.Unmarshal(fields["reasoning_effort"], &effort) != nil {

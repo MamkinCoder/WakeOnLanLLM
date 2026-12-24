@@ -1,0 +1,12 @@
+[Unit]
+Description=Radiance Qwen4 35B A3B (IQ3R-V4 or Heretic IQ4R-V4)
+After=network.target
+
+[Service]
+ExecStart=/home/ya/radiance-src/build/bin/radiance --config /home/ya/radiance/radiance.yaml
+Environment=RADIANCE_HOME=/home/ya/radiance-src/build/radiance_home
+LimitMEMLOCK=infinity
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

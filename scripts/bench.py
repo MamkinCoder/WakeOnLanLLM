@@ -28,7 +28,7 @@ def run_one(index):
                 usage = data["usage"]
     end = time.monotonic()
     if not usage:
-        raise RuntimeError("Strata returned no token usage")
+        raise RuntimeError("Radiance returned no token usage")
     return {"client": index, "seconds": round(end - start, 2), "ttft_seconds": round(first - start, 2) if first else None, "prompt_tokens": usage["prompt_tokens"], "output_tokens": usage["completion_tokens"], "output_tokens_per_second": round(usage["completion_tokens"] / (end - (first or start)), 2)}
 
 

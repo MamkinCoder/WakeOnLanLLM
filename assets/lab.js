@@ -14,10 +14,14 @@ if(lab){
   const number=new Intl.NumberFormat('ru-RU')
   const format=value=>Number.isFinite(value)?number.format(value):'—'
   const memory=(used,total)=>Number.isFinite(used)&&Number.isFinite(total)?(used/1073741824).toFixed(1)+' / '+(total/1073741824).toFixed(1)+' ГиБ':'—'
-  const set=(name,value)=>{fields[name].textContent=value}
+  const temp=value=>Number.isFinite(value)?value.toFixed(1)+' °C':'—'
+  const mhz=value=>Number.isFinite(value)?format(value)+' МГц':'—'
+  const watts=value=>Number.isFinite(value)?value.toFixed(0)+' Вт':'—'
+  const percent=value=>Number.isFinite(value)?format(value*100)+'%':'—'
+  const set=(name,value)=>{if(fields[name])fields[name].textContent=value}
   const template=document.querySelector('#prices-template')
   const tabs=[...lab.querySelectorAll('[role="tab"]')]
-  const panels=[document.querySelector('#panel-pc'),document.querySelector('#panel-strata'),document.querySelector('#panel-radiance'),document.querySelector('#panel-cost')]
+  const panels=[document.querySelector('#panel-pc'),document.querySelector('#panel-cost')]
   const summary=(input,output)=>'Вход: '+format(input)+' · выход: '+format(output)+' · всего: '+format(input+output)+' токенов'
   function currency(value){return '$'+value.toLocaleString('en-US',{minimumFractionDigits:value<0.01?4:2,maximumFractionDigits:value<0.01?4:2})}
   function showPrices(holder,input,output,biggest){
@@ -54,16 +58,6 @@ if(lab){
       dialog.showModal()
     })
   }
-  const monitor=document.querySelector('#strata-dialog')
-  const frame=monitor.querySelector('iframe')
-  document.querySelector('#open-monitor').addEventListener('click',()=>{
-    frame.src='/lab/strata/monitor.html?'+(matchMedia(document.querySelector('#dark-theme').media).matches?'dark':'light')
-    monitor.showModal()
-  })
-  monitor.addEventListener('close',()=>frame.removeAttribute('src'))
-  window.addEventListener('message',event=>{
-    if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data==='close-strata')monitor.close()
-  })
   const restart=lab.querySelector('#restart-open')
   const restartDialog=lab.querySelector('#restart-dialog')
   const form=lab.querySelector('#restart-form')
@@ -77,15 +71,15 @@ if(lab){
     const body=new URLSearchParams(new FormData(form))
     restartDialog.close()
     restart.disabled=true
-    feedback.textContent='Перезапускаем Strata… Это может занять до двух минут.'
+    feedback.textContent='Перезапускаем модель… Это может занять до двух минут.'
     try{
       const response=await fetch('/lab/restart',{method:'POST',body})
       feedback.textContent=({
-        204:'Strata снова на связи. Можно повторить запрос.',
+        204:'Модель снова на связи. Можно повторить запрос.',
         403:'Проверь общий пароль лаборатории.',
         409:'Сейчас идёт смена модели или перезапуск. Попробуй позже.',
         429:'Слишком много попыток. Попробуй позже.'
-      })[response.status]||'Не удалось подтвердить запуск Strata. Проверь состояние ПК.'
+      })[response.status]||'Не удалось подтвердить запуск модели. Проверь состояние ПК.'
     }catch{
       feedback.textContent='Связь с лабораторией прервалась. Проверь состояние ПК.'
     }finally{
@@ -94,22 +88,24 @@ if(lab){
   })
   const choices=[...lab.querySelectorAll('[data-mode]')]
   const modeState=lab.querySelector('#mode-state')
-  const labels={compact:'Compact',balanced:'Balanced',ultra:'Ultra',nemochonk:'NemoChonk',muse:'Muse Glimmer',radiance:'Radiance'}
-  let revision=0,posting=false
+  const qualityChip=lab.querySelector('#quality-chip')
+  const labels={fast:'Radiance IQ3R-V4 · Fast',quality:'Radiance Heretic IQ4R-V4 · Quality'}
+  const sizes={fast:'36,1 ГиБ',quality:'39,4 ГиБ'}
+  let revision=0,posting=false,modelsReady={}
   function renderMode(data){
     const {selected,current}=data.mode
-    for(const key of ['experts','hit'])fields[key].closest('.lab-reading').hidden=current==='muse'
-    const single=current==='nemochonk'||current==='muse'
-    document.querySelector('#mode-parallel').textContent=single?'01':'02'
-    document.querySelector('#mode-parallel-label').textContent=single?'запрос за раз':'запроса одновременно'
     const pending=selected!==current
     const cooldown=data.cooldown||0
+    for(const model of data.models||[]){
+      modelsReady[model.id]=model.ready
+      if(model.id==='quality'&&qualityChip)qualityChip.textContent=model.ready?'Скорость замеряется':'Скачивание '+Math.round(model.progress*100)+'%'
+    }
     for(const button of choices){
       const chosen=button.dataset.mode===selected
+      const ready=modelsReady[button.dataset.mode]!==false
       button.setAttribute('aria-pressed',String(chosen))
-      button.disabled=chosen||posting||cooldown>0||data.switching
+      button.disabled=chosen||posting||cooldown>0||data.switching||!ready
     }
-    lab.querySelector('#monitor-mode').textContent=current==='radiance'?'Qwen4 Uncensored · Radiance IQ3R-V4 · DFlash2':current==='muse'?'Muse Glimmer 1.5 · AtomicChat IQ3_S':current==='nemochonk'?'NemoChonk 95B · Heretic':(current==='ultra'?'Qwen4 Unbound':'Qwen4 Heretic v3')+' · '+labels[current]
     let text='Выбран '+labels[selected]
     if(data.mode_error)text='Не удалось переключить. Остался '+labels[current]
     else if(pending){
@@ -129,12 +125,12 @@ if(lab){
       const response=await fetch('/lab/mode',{method:'POST',headers:{'X-Lab-Mode':button.dataset.mode}})
       if(!response.ok)throw new Error(response.status)
       const mode=await response.json()
-      renderMode({mode,online:true})
+      renderMode({mode,online:true,models:Object.keys(modelsReady).map(id=>({id,ready:modelsReady[id]}))})
+      refresh()
     }catch(error){
-      modeState.textContent=error.message==='429'?'Подожди минуту перед сменой режима':'Не удалось сохранить выбор'
+      modeState.textContent=error.message==='429'?'Подожди минуту перед сменой модели':'Не удалось сохранить выбор'
     }finally{
       posting=false
-      refresh()
     }
   })
   let busy=false
@@ -149,52 +145,45 @@ if(lab){
       if(!posting&&version===revision&&data.mode)renderMode(data)
       status.textContent=data.online?'Датчики на связи':'Датчики ПК недоступны'
       const pc=data.pc||{}
-      set('gpu',Number.isFinite(pc.gpu_busy)?format(pc.gpu_busy)+'%':'—')
-      set('vram',memory(pc.vram_used,pc.vram_total))
-      set('ram',memory(pc.ram_used,pc.ram_total))
-      set('cpu',Number.isFinite(pc.load_1m)?pc.load_1m.toFixed(2)+' / '+format(pc.cpu_cores)+' потоков':'—')
+      set('pc-status',data.online?(data.gaming?'Играют в Windows':'Датчики на связи'):'ПК спит или недоступен')
       set('uptime',Number.isFinite(pc.uptime_seconds)?Math.floor(pc.uptime_seconds/3600)+' ч '+Math.floor(pc.uptime_seconds%3600/60)+' мин':'—')
-      const {engine,live,requests}=data.strata||{}
-      const last=requests?.[0]
-      const states={idle:'Готова к работе',reading:'Читает промпт',generating:'Пишет ответ',unloaded:'Модель выгружена'}
-      document.querySelector('#strata-status').textContent=states[live?.state]||'Модель выгружена или недоступна'
-      const pair=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?format(a)+' / '+format(b):'—'
-      set('decode',format(live?.tok_s))
-      set('progress',pair(live?.prompt_read,live?.prompt_total))
-      set('generated',format(live?.generated))
-      set('experts',pair(engine?.expert_slots,engine?.experts))
-      set('context',format(engine?.max_context))
-      set('lanes',format(live?.parallel??(engine&&['nemochonk','muse'].includes(data.mode?.current)?1:null)))
-      set('last-decode',format(last?.decode_tok_s))
-      set('first',Number.isFinite(last?.first_engine_token_s)?format(last.first_engine_token_s)+' с':'—')
-      set('cache',pair(last?.reused,last?.prompt_total))
-      set('hit',Number.isFinite(last?.hit_rate)?format(last.hit_rate*100)+'%':'—')
-      set('output',format(last?.output_tokens))
-      set('vision',engine?.images==null?'—':engine.images?'Включена':'Выключена')
-      const rad=data.radiance
-      const radStates={done:'Готова к работе',running:'Пишет ответ',waiting:'Запросы ждут'}
-      document.querySelector('#radiance-status').textContent=rad?radStates[rad.running>0?'running':rad.waiting>0?'waiting':'done']:'Radiance выключен или недоступен'
-      set('rad-version',rad?rad.model+' · v'+rad.version:null)
-      set('rad-uptime',rad&&rad.uptime_s>0?(rad.uptime_s>=3600?Math.floor(rad.uptime_s/3600)+' ч '+Math.floor(rad.uptime_s%3600/60)+' мин':Math.floor(rad.uptime_s/60)+' мин '+Math.floor(rad.uptime_s%60)+' с'):null)
-      set('rad-decode',rad?format(Number(rad.decode_tps.toFixed(1))):null)
-      set('rad-prefill',rad?format(Number(rad.prefill_tps.toFixed(1))):null)
-      set('rad-draft',rad&&rad.draft_accept>0?format(rad.draft_accept*100)+'%':null)
-      set('rad-requests',rad?format(rad.total_requests):null)
-      const radLast=rad&&rad.requests&&rad.requests[0]
-      set('rad-last-decode',radLast?format(Number(radLast.tps.toFixed(1))):null)
-      set('rad-last-first',radLast&&radLast.ttft_s>0?radLast.ttft_s.toFixed(2)+' с':null)
-      set('rad-cache',rad&&rad.prefix_hit_rate>0?format(rad.prefix_hit_rate*100)+'%':null)
-      set('rad-kv',rad&&rad.kv_tokens_total?format(rad.kv_tokens_used)+' / '+format(rad.kv_tokens_total):null)
-      set('rad-context',rad&&rad.kv_tokens_max?format(rad.kv_tokens_max):null)
-      set('rad-running',rad?format(rad.running)+' / '+format(rad.waiting):null)
       set('activity',format(data.active)+' / '+format(data.queued))
       set('requests',format(data.requests))
       set('tokens',format(data.prompt_tokens+data.completion_tokens))
       set('rate',data.last_rate>0?data.last_rate.toFixed(1):'—')
+      set('cpu',Number.isFinite(pc.load_1m)?pc.load_1m.toFixed(2)+' / '+format(pc.cpu_cores)+' потоков':'—')
+      set('cpu-temp',temp(pc.cpu_temp_c))
+      set('cpu-clock',mhz(pc.cpu_clock_mhz))
+      set('gpu',Number.isFinite(pc.gpu_busy)?format(pc.gpu_busy)+'%':'—')
+      set('gpu-temp',temp(pc.gpu_temp_c))
+      set('gpu-junction',temp(pc.gpu_junction_c))
+      set('vram',memory(pc.vram_used,pc.vram_total))
+      set('gpu-clock',mhz(pc.gpu_clock_mhz))
+      set('gpu-power',watts(pc.gpu_power_w))
+      set('ram',memory(pc.ram_used,pc.ram_total))
+      set('ram-available',memory(pc.ram_available,pc.ram_total))
+      const rad=data.radiance
+      const radStates={done:'Готова к работе',running:'Пишет ответ',waiting:'Запросы ждут'}
+      document.querySelector('#radiance-status').textContent=rad?radStates[rad.running>0?'running':rad.waiting>0?'waiting':'done']:'Radiance выключен или недоступен'
+      const loaded=(data.models||[]).find(model=>model.loaded)
+      const uptime=rad&&rad.uptime_s>0?(rad.uptime_s>=3600?Math.floor(rad.uptime_s/3600)+' ч '+Math.floor(rad.uptime_s%3600/60)+' мин':Math.floor(rad.uptime_s/60)+' мин '+Math.floor(rad.uptime_s%60)+' с'):null
+      set('rad-model',rad?(loaded?(labels[loaded.id]||rad.model):rad.model):null)
+      set('rad-model-size',loaded?(sizes[loaded.id]||loaded.gib+' ГиБ'):null)
+      set('rad-kv',rad&&rad.kv_tokens_total?format(rad.kv_tokens_used)+' / '+format(rad.kv_tokens_max):null)
+      set('rad-decode',rad?format(Number(rad.decode_tps.toFixed(1))):null)
+      set('rad-prefill',rad?format(Number(rad.prefill_tps.toFixed(1))):null)
+      const radLast=rad&&rad.requests&&rad.requests[0]
+      set('rad-first',radLast&&radLast.ttft_s>0?radLast.ttft_s.toFixed(2)+' с':'—')
+      set('rad-cache',rad&&rad.prefix_hit_rate>0?percent(rad.prefix_hit_rate):'—')
+      set('rad-draft',rad&&rad.draft_accept>0?percent(rad.draft_accept):'—')
+      set('rad-running',rad?format(rad.running)+' / '+format(rad.waiting):null)
+      const experts=rad&&rad.experts&&rad.experts.n_units>0?rad.experts.tiers?.find(tier=>tier.name==='vram'):null
+      set('rad-experts',experts?format(experts.units)+' / '+format(rad.experts.n_units):null)
+      set('rad-requests',rad?format(rad.total_requests):null)
+      set('rad-version',rad?'v'+rad.version+(uptime?' · '+uptime:''):null)
       document.querySelector('#lab-cost-summary').textContent=summary(data.prompt_tokens,data.completion_tokens)
       showPrices(document.querySelector('#lab-prices'),data.prompt_tokens,data.completion_tokens,data.biggest_prompt)
     }catch{
-      document.querySelector('#strata-status').textContent='Нет данных'
       status.textContent='Нет связи с лабораторией'
       for(const field of Object.values(fields))field.textContent='—'
     }finally{busy=false}

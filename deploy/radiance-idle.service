@@ -1,18 +1,17 @@
 [Unit]
-Description=Strata idle and on-demand proxy
+Description=Radiance lifecycle and on-demand proxy
 After=network-online.target
 Wants=network-online.target
 RequiresMountsFor=/opt/qwen4
 
 [Service]
 Type=simple
-ExecStart=/opt/qwen4/strata-idle
+ExecStart=/opt/qwen4/radiance-idle
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true
 ProtectSystem=strict
-StateDirectory=strata-idle
-ProtectHome=read-only
+StateDirectory=radiance-idle
 PrivateTmp=true
 RestrictSUIDSGID=true
 LockPersonality=true

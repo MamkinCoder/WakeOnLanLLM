@@ -17,7 +17,7 @@ func TestModeSelection(t *testing.T) {
 		if r.URL.Path == "/health" {
 			return
 		}
-		if r.URL.Path != "/strata/mode" || r.Method != "POST" || r.Header.Get("X-Lab-Mode") != "balanced" {
+		if r.URL.Path != "/mode" || r.Method != "POST" || r.Header.Get("X-Lab-Mode") != "quality" {
 			t.Error("unexpected switch")
 		}
 		w.WriteHeader(int(status.Load()))
@@ -32,11 +32,11 @@ func TestModeSelection(t *testing.T) {
 		g.selectMode(w, r)
 		return w.Code
 	}
-	if choose("inkling", "") != 400 || choose("../ultra", "") != 400 || choose("balanced", "cross-site") != 400 || choose("balanced", "same-origin") != 200 || choose("muse", "") != 429 {
+	if choose("inkling", "") != 400 || choose("../ultra", "") != 400 || choose("quality", "cross-site") != 400 || choose("quality", "same-origin") != 200 || choose("fast", "") != 429 {
 		t.Fatal("validation or cooldown")
 	}
 	g2 := &gateway{dataPath: g.dataPath}
-	if g2.load() != nil || g2.choice().Current != "compact" || g2.choice().Selected != "balanced" {
+	if g2.load() != nil || g2.choice().Current != "fast" || g2.choice().Selected != "quality" {
 		t.Fatal("lost pending choice")
 	}
 	status.Store(204)
@@ -45,7 +45,7 @@ func TestModeSelection(t *testing.T) {
 	if err := g.waitMode(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if g2.load() != nil || g2.choice().Current != "balanced" {
+	if g2.load() != nil || g2.choice().Current != "quality" {
 		t.Fatal("did not commit switch")
 	}
 }
@@ -58,18 +58,18 @@ func TestModeErrorReverts(t *testing.T) {
 	}))
 	defer u.Close()
 	g := testGateway(t, u)
-	g.db.Mode = modelChoice{Selected: "ultra", Current: "compact"}
+	g.db.Mode = modelChoice{Selected: "quality", Current: "fast"}
 	g.syncMode()
-	if !g.modeError || g.choice().Selected != "compact" {
+	if !g.modeError || g.choice().Selected != "fast" {
 		t.Fatal("failed mode still selected")
 	}
 }
 
-func TestRestartStrata(t *testing.T) {
+func TestRestartModel(t *testing.T) {
 	var calls atomic.Int32
 	u := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
-		if r.Method != "POST" || r.URL.RequestURI() != "/strata/restart" || r.Header.Get("X-Lab-Restart") != "confirm" || r.ContentLength != 0 {
+		if r.Method != "POST" || r.URL.RequestURI() != "/restart" || r.Header.Get("X-Lab-Restart") != "confirm" || r.ContentLength != 0 {
 			t.Error("wrong restart request")
 		}
 		w.WriteHeader(204)
@@ -81,7 +81,7 @@ func TestRestartStrata(t *testing.T) {
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.Header.Set("Origin", origin)
 		w := httptest.NewRecorder()
-		g.restartStrata(w, r)
+		g.restartModel(w, r)
 		return w.Code
 	}
 	if send("https://other.test", g.password) != 403 || send("https://lab.test", "wrong") != 403 {

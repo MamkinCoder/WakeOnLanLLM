@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/MamkinCoder/WakeOnLanLLM/internal/strata"
+	"github.com/MamkinCoder/WakeOnLanLLM/internal/radiance"
 )
 
 type modelChoice struct {
@@ -18,10 +18,10 @@ type modelChoice struct {
 
 func (g *gateway) choice() modelChoice {
 	m := g.db.Mode
-	if m.Current == "" {
-		m.Current = "compact"
+	if !radiance.ValidMode(m.Current) {
+		m.Current = "fast"
 	}
-	if m.Selected == "" {
+	if !radiance.ValidMode(m.Selected) {
 		m.Selected = m.Current
 	}
 	return m
@@ -30,7 +30,7 @@ func (g *gateway) choice() modelChoice {
 func (g *gateway) selectMode(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	mode := r.Header.Get("X-Lab-Mode")
-	if !strata.ValidMode(mode) || (r.Header.Get("Sec-Fetch-Site") != "" && r.Header.Get("Sec-Fetch-Site") != "same-origin") {
+	if !radiance.ValidMode(mode) || (r.Header.Get("Sec-Fetch-Site") != "" && r.Header.Get("Sec-Fetch-Site") != "same-origin") {
 		http.Error(w, "invalid mode", 400)
 		return
 	}
@@ -68,13 +68,13 @@ func (g *gateway) syncMode() {
 	g.switching = true
 	g.mu.Unlock()
 	defer func() { g.mu.Lock(); g.switching = false; g.mu.Unlock() }()
-	ctx, cancel := context.WithTimeout(context.Background(), strata.SwitchTimeout(m.Selected)+90*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), radiance.SwitchTimeout(m.Selected)+90*time.Second)
 	defer cancel()
 	if g.isGaming() || !g.upstreamReady(ctx) {
 		return
 	}
 	u := *g.upstream
-	u.Path = "/strata/mode"
+	u.Path = "/mode"
 	u.RawQuery = ""
 	req, err := http.NewRequestWithContext(ctx, "POST", u.String(), nil)
 	if err != nil {
@@ -125,7 +125,7 @@ func (g *gateway) waitMode(ctx context.Context) error {
 	}
 }
 
-func (g *gateway) restartStrata(w http.ResponseWriter, r *http.Request) {
+func (g *gateway) restartModel(w http.ResponseWriter, r *http.Request) {
 	if !g.checkPassword(w, r) {
 		return
 	}
@@ -145,7 +145,7 @@ func (g *gateway) restartStrata(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 105*time.Second)
 	defer cancel()
 	u := *g.upstream
-	u.Path = "/strata/restart"
+	u.Path = "/restart"
 	u.RawQuery = ""
 	req, err := http.NewRequestWithContext(ctx, "POST", u.String(), nil)
 	if err != nil {

@@ -47,7 +47,7 @@ func TestManuallyLockedDesktopStartsIdleAtLock(t *testing.T) {
 }
 
 func TestLiveDesktopGuard(t *testing.T) {
-	if os.Getenv("STRATA_TEST_DESKTOP_GUARD") != "1" {
+	if os.Getenv("RADIANCE_TEST_DESKTOP_GUARD") != "1" {
 		t.Skip("live system check is disabled")
 	}
 	watcher := &desktopWatcher{activity: make(map[string]*desktopActivity)}

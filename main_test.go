@@ -83,7 +83,7 @@ func testGateway(t *testing.T, upstream *httptest.Server) *gateway {
 	h := sha256.Sum256([]byte(key))
 	return &gateway{db: database{People: []*person{{Name: "Ada", Avatar: "🦊", KeyHash: hex.EncodeToString(h[:])}}},
 		dataPath: filepath.Join(t.TempDir(), "db.json"), password: "a-long-shared-passcode", stateSecret: "another-long-secret",
-		upstream: u, client: upstream.Client(), probe: &http.Client{Timeout: time.Second}, slots: make(chan struct{}, 2), museSlot: make(chan struct{}, 1),
+		upstream: u, client: upstream.Client(), probe: &http.Client{Timeout: time.Second}, slots: make(chan struct{}, 1),
 		failed: make(map[string][]time.Time)}
 }
 
@@ -110,14 +110,14 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js?v=wake-2\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=muse-slot-1\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=radiance-lab-1\" defer></script>") {
 		t.Fatal("versioned lab script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), `data-mode="nemochonk"`) {
-		t.Fatal("missing NemoChonk mode")
+	if !strings.Contains(w.Body.String(), `data-mode="fast"`) {
+		t.Fatal("missing Radiance fast mode")
 	}
-	if !strings.Contains(w.Body.String(), `data-mode="muse"`) {
-		t.Fatal("missing Muse Glimmer mode")
+	if !strings.Contains(w.Body.String(), `data-mode="quality"`) {
+		t.Fatal("missing Radiance quality mode")
 	}
 	groups := strings.Split(w.Body.String(), `<section class="price-group">`)
 	if len(groups) != 4 {
@@ -252,16 +252,9 @@ func TestReasoningEffortAliases(t *testing.T) {
 	}
 	for _, tc := range cases {
 		var got, want any
-		if json.Unmarshal(upstreamBody([]byte(tc.input), "balanced", true), &got) != nil || json.Unmarshal([]byte(tc.want), &want) != nil || !reflect.DeepEqual(got, want) {
+		if json.Unmarshal(upstreamBody([]byte(tc.input), true), &got) != nil || json.Unmarshal([]byte(tc.want), &want) != nil || !reflect.DeepEqual(got, want) {
 			t.Errorf("mapping %s: got %v, want %v", tc.input, got, want)
 		}
-	}
-}
-
-func TestMuseMediumEffort(t *testing.T) {
-	body := []byte(`{"reasoning_effort":"medium","chat_template_kwargs":{"reasoning_effort":"medium"}}`)
-	if !bytes.Equal(upstreamBody(body, "muse", true), body) {
-		t.Fatal("Muse accepts medium effort directly")
 	}
 }
 
@@ -280,11 +273,8 @@ func TestRegistrationBeyondTen(t *testing.T) {
 	}
 }
 
-func TestOnlyTwoActive(t *testing.T) {
-	testConcurrency(t, "compact", 2)
-}
-func TestMuseQueue(t *testing.T) {
-	testConcurrency(t, "muse", 1)
+func TestSingleActiveRequest(t *testing.T) {
+	testConcurrency(t, "fast", 1)
 }
 func testConcurrency(t *testing.T, mode string, limit int64) {
 	var active, maxActive atomic.Int64
@@ -439,10 +429,10 @@ func TestContextProfiles(t *testing.T) {
 			Context int `json:"context_length"`
 		}
 	}
-	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Data) != 4 || list.Data[0].ID != "qwen4-35b-a3b" {
+	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Data) != 3 || list.Data[0].ID != "qwen4-35b-a3b" {
 		t.Fatal(w.Body.String())
 	}
-	for i, id := range []string{"qwen4-128k", "qwen4-256k", "qwen4-512k"} {
+	for i, id := range []string{"qwen4-128k", "qwen4-256k"} {
 		if m := list.Data[i+1]; m.ID != id || m.Context != 131072<<i {
 			t.Fatal(m)
 		}
@@ -453,7 +443,7 @@ func TestContextProfiles(t *testing.T) {
 			if chat {
 				effort = "high"
 			}
-			if json.Unmarshal(upstreamBody(input, "compact", chat), &out) != nil || out["model"] != labModel || out["prompt"] != id || out["reasoning_effort"] != effort {
+			if json.Unmarshal(upstreamBody(input, chat), &out) != nil || out["model"] != labModel || out["prompt"] != id || out["reasoning_effort"] != effort {
 				t.Fatal(out)
 			}
 		}
