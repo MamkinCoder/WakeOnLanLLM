@@ -201,6 +201,10 @@ func TestModelListAvailability(t *testing.T) {
 	quality.Truncate(models["quality"].bytes / 2)
 	ctrl, _ := os.Create(dir + "/swift-qwen4-heretic-iq4r-v4-df2.rad.aria2")
 	ctrl.Close()
+	turbo, _ := os.Create(filepath.Join(dir, "inkling-2-mini-abliterated-iq4r-v4.rad"))
+	turbo.Truncate(models["turbo"].bytes / 2)
+	turboCtrl, _ := os.Create(dir + "/inkling-2-mini-abliterated-iq4r-v4.rad.aria2")
+	turboCtrl.Close()
 	list := modelList()
 	ready := map[string]bool{}
 	for _, entry := range list {
@@ -209,7 +213,7 @@ func TestModelListAvailability(t *testing.T) {
 			t.Fatal("fast should be loaded")
 		}
 	}
-	if !ready["fast"] || ready["quality"] {
+	if len(list) != 3 || !ready["fast"] || ready["quality"] || ready["turbo"] {
 		t.Fatalf("availability: %v", ready)
 	}
 }

@@ -89,8 +89,8 @@ if(lab){
   const choices=[...lab.querySelectorAll('[data-mode]')]
   const modeState=lab.querySelector('#mode-state')
   const qualityChip=lab.querySelector('#quality-chip')
-  const labels={fast:'Radiance IQ3R-V4 · Fast',quality:'Radiance Heretic IQ4R-V4 · Quality'}
-  const sizes={fast:'36,1 ГиБ',quality:'39,4 ГиБ'}
+  const labels={fast:'Radiance IQ3R-V4 · Fast',quality:'Radiance Heretic IQ4R-V4 · Quality',turbo:'Turbo · Inkling 2 Mini'}
+  const sizes={fast:'36,1 ГиБ',quality:'39,4 ГиБ',turbo:'14,5 ГиБ'}
   let revision=0,posting=false,modelsReady={}
   function renderMode(data){
     const {selected,current}=data.mode

@@ -30,11 +30,13 @@ var (
 var models = map[string]struct {
 	config string
 	file   string
+	log    string
 	gib    float64
 	bytes  int64
 }{
-	"fast":    {config: "radiance-fast.yaml", file: "qwen4-35b-a3b-uncensored-iq3r-v4-df2.rad", gib: 36.1, bytes: 38763888640},
-	"quality": {config: "radiance-quality.yaml", file: "swift-qwen4-heretic-iq4r-v4-df2.rad", gib: 39.4, bytes: 42312105984},
+	"fast":    {config: "radiance-fast.yaml", file: "qwen4-35b-a3b-uncensored-iq3r-v4-df2.rad", log: "dl-iq4r.log", gib: 36.1, bytes: 38763888640},
+	"quality": {config: "radiance-quality.yaml", file: "swift-qwen4-heretic-iq4r-v4-df2.rad", log: "dl-iq4r.log", gib: 39.4, bytes: 42312105984},
+	"turbo":   {config: "radiance-turbo.yaml", file: "inkling-2-mini-abliterated-iq4r-v4.rad", log: "dl-turbo.log", gib: 14.5, bytes: 15539941888},
 }
 
 func systemctlSvc(ctx context.Context, action, unit string) error {
@@ -66,7 +68,7 @@ func writeModel(mode string) {
 
 func modelList() []map[string]any {
 	out := make([]map[string]any, 0, len(models))
-	for _, mode := range []string{"fast", "quality"} {
+	for _, mode := range []string{"fast", "quality", "turbo"} {
 		entry := models[mode]
 		path := filepath.Join(modelDir, entry.file)
 		info, err := os.Stat(path)
@@ -76,7 +78,7 @@ func modelList() []map[string]any {
 		progress := 0.0
 		if ready {
 			progress = 1
-		} else if log, err := os.ReadFile(modelDir + "/dl-iq4r.log"); err == nil {
+		} else if log, err := os.ReadFile(filepath.Join(modelDir, entry.log)); err == nil {
 			tail := string(log)
 			if len(tail) > 4096 {
 				tail = tail[len(tail)-4096:]
