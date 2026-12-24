@@ -110,7 +110,7 @@ func TestTerminalScriptAllowed(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "<script src=\"/assets/status.js?v=wake-2\" defer></script>") {
 		t.Fatal("status script missing from home page")
 	}
-	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=radiance-lab-2\" defer></script>") {
+	if !strings.Contains(w.Body.String(), "<script src=\"/assets/lab.js?v=radiance-lab-3\" defer></script>") {
 		t.Fatal("versioned lab script missing from home page")
 	}
 	if !strings.Contains(w.Body.String(), `data-mode="fast"`) {
