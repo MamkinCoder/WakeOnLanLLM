@@ -36,7 +36,7 @@ func TestUnloadedStrataAcceptsGeneration(t *testing.T) {
 	defer cancel()
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{}`)).WithContext(ctx)
-	handler(c, u).ServeHTTP(w, r)
+	handler(c, u, u).ServeHTTP(w, r)
 	if w.Code != 200 || requests.Load() != 1 || c.active != 0 || c.last.IsZero() {
 		t.Fatal("generation did not reach unloaded Strata or reset the shutdown timer")
 	}
@@ -60,7 +60,7 @@ func TestHealthDoesNotWakeModelAndStreamsPassThrough(t *testing.T) {
 	u, _ := url.Parse(upstream.URL)
 	var starts atomic.Int32
 	c := &controller{last: time.Now(), start: func(context.Context) error { starts.Add(1); return nil }}
-	h := handler(c, u)
+	h := handler(c, u, u)
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "/health", nil))
 	if w.Code != 200 || starts.Load() != 0 {
@@ -152,7 +152,7 @@ func TestSwitchSafety(t *testing.T) {
 		r := httptest.NewRequest("POST", "/strata/mode", nil)
 		r.Header.Set("X-Lab-Mode", mode)
 		w := httptest.NewRecorder()
-		c.selectMode(w, r, nil, "")
+		c.selectMode(w, r, nil, mustURL(), mustURL())
 		if w.Code != code {
 			t.Error(w.Code)
 		}
@@ -163,7 +163,7 @@ func TestRestartWhileBusy(t *testing.T) {
 	calls := 0
 	c := &controller{active: 1, restart: func(context.Context) error { calls++; return nil }}
 	target, _ := url.Parse("http://localhost:8083")
-	h := handler(c, target)
+	h := handler(c, target, target)
 	send := func(addr, confirm string) int {
 		r := httptest.NewRequest("POST", "/strata/restart", nil)
 		r.RemoteAddr = addr
@@ -176,4 +176,12 @@ func TestRestartWhileBusy(t *testing.T) {
 	if send("10.77.0.3:1234", "confirm") != 403 || send(pi, "") != 403 || send(pi, "confirm") != 204 || send(pi, "confirm") != 429 || c.active != 1 || calls != 1 {
 		t.Fatal("restart guards or active count")
 	}
+}
+
+func mustURL() *url.URL {
+	u, err := url.Parse("http://127.0.0.1:8083")
+	if err != nil {
+		panic(err)
+	}
+	return u
 }

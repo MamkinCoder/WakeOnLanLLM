@@ -88,10 +88,10 @@ func waitReady(ctx context.Context, client *http.Client, target string) error {
 	}
 }
 
-func handler(c *controller, target *url.URL) http.Handler {
+func handler(c *controller, strataTarget, radTarget *url.URL) http.Handler {
 	metricsClient := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	proxy := &httputil.ReverseProxy{Rewrite: func(req *httputil.ProxyRequest) {
-		req.SetURL(target)
+		req.SetURL(activeTarget(strataTarget, radTarget))
 		req.Out.Header.Del("Authorization")
 	}}
 	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
@@ -99,12 +99,13 @@ func handler(c *controller, target *url.URL) http.Handler {
 		http.Error(w, "model unavailable", http.StatusBadGateway)
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		target := activeTarget(strataTarget, radTarget)
 		if r.Method == "POST" && r.URL.Path == "/strata/restart" {
 			c.restartStrata(w, r)
 			return
 		}
 		if r.Method == "POST" && r.URL.Path == "/strata/mode" {
-			c.selectMode(w, r, metricsClient, target.String())
+			c.selectMode(w, r, metricsClient, strataTarget, radTarget)
 			return
 		}
 		if r.URL.Path == "/health" {
@@ -179,20 +180,33 @@ func main() {
 		}
 		shutdownIdle = parsed
 	}
-	target, _ := url.Parse("http://127.0.0.1:8083")
+	strataTarget, _ := url.Parse("http://127.0.0.1:8083")
+	radTarget, _ := url.Parse("http://127.0.0.1:8084")
 	client := &http.Client{Timeout: 2 * time.Second}
 	c := &controller{last: time.Now()}
 	c.start = func(ctx context.Context) error {
+		if activeEngine() == "radiance" {
+			if err := systemctlSvc(ctx, "start", radianceService); err != nil {
+				return err
+			}
+			return waitReady(ctx, client, radTarget.String())
+		}
 		if err := systemctl(ctx, "start"); err != nil {
 			return err
 		}
-		return waitReady(ctx, client, target.String())
+		return waitReady(ctx, client, strataTarget.String())
 	}
 	c.restart = func(ctx context.Context) error {
+		if activeEngine() == "radiance" {
+			if err := systemctlSvc(ctx, "restart", radianceService); err != nil {
+				return err
+			}
+			return waitReady(ctx, client, radTarget.String())
+		}
 		if err := systemctl(ctx, "restart"); err != nil {
 			return err
 		}
-		return waitReady(ctx, client, target.String())
+		return waitReady(ctx, client, strataTarget.String())
 	}
 	c.poweroff = func() error { return exec.Command("/usr/bin/systemctl", "poweroff").Run() }
 	watcher := &desktopWatcher{activity: make(map[string]*desktopActivity)}
@@ -207,7 +221,7 @@ func main() {
 			}
 		}
 	}()
-	server := &http.Server{Addr: ":8081", Handler: handler(c, target), ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{Addr: ":8081", Handler: handler(c, strataTarget, radTarget), ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }
 
