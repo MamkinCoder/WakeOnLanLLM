@@ -432,7 +432,7 @@ func TestContextProfiles(t *testing.T) {
 	if json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Data) != 3 || list.Data[0].ID != "qwen4-35b-a3b" {
 		t.Fatal(w.Body.String())
 	}
-	for i, id := range []string{"qwen4-128k", "qwen4-256k"} {
+	for i, id := range []string{"qwen4-35b-a3b-128k", "qwen4-35b-a3b-256k"} {
 		if m := list.Data[i+1]; m.ID != id || m.Context != 131072<<i {
 			t.Fatal(m)
 		}
@@ -446,6 +446,13 @@ func TestContextProfiles(t *testing.T) {
 			if json.Unmarshal(upstreamBody(input, chat), &out) != nil || out["model"] != labModel || out["prompt"] != id || out["reasoning_effort"] != effort {
 				t.Fatal(out)
 			}
+		}
+	}
+	for _, legacy := range []string{"qwen4-128k", "qwen4-256k"} {
+		input := []byte(`{"model":"` + legacy + `"}`)
+		var out map[string]string
+		if json.Unmarshal(upstreamBody(input, false), &out) != nil || out["model"] != labModel {
+			t.Fatal(legacy, out)
 		}
 	}
 }

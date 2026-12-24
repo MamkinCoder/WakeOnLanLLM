@@ -389,9 +389,11 @@ var contextProfiles = []struct {
 	id     string
 	tokens int
 }{
-	{"qwen4-128k", 131072},
-	{"qwen4-256k", 262144},
+	{"qwen4-35b-a3b-128k", 131072},
+	{"qwen4-35b-a3b-256k", 262144},
 }
+
+var legacyProfiles = map[string]bool{"qwen4-128k": true, "qwen4-256k": true}
 
 func (g *gateway) models(w http.ResponseWriter, r *http.Request) {
 	if g.person(r) == nil {
@@ -755,7 +757,7 @@ func upstreamBody(body []byte, chat bool) []byte {
 	var model string
 	if json.Unmarshal(request["model"], &model) == nil {
 		for _, profile := range contextProfiles {
-			if model == profile.id {
+			if model == profile.id || legacyProfiles[model] {
 				request["model"], _ = json.Marshal(labModel)
 				changed = true
 				break
