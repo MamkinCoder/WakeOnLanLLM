@@ -1,3 +1,4 @@
+import colorsys
 import math
 import time
 
@@ -9,7 +10,7 @@ ORANGE = (0xFF, 0x88, 0x00)
 BLUE = (0x00, 0x88, 0xFF)
 PERIOD = 12.0
 FPS = 10.0
-BRIGHT = 0.70
+BRIGHT = 1.0
 
 
 def clamp(v):
@@ -23,6 +24,8 @@ def main():
     if len(zone.leds) != N:
         zone.resize(N)
     dev.set_mode("Direct")
+    h0 = colorsys.rgb_to_hsv(ORANGE[0] / 255, ORANGE[1] / 255, ORANGE[2] / 255)[0]
+    h1 = colorsys.rgb_to_hsv(BLUE[0] / 255, BLUE[1] / 255, BLUE[2] / 255)[0]
     frame = 1.0 / FPS
     t0 = time.time()
     while True:
@@ -30,10 +33,9 @@ def main():
         cols = []
         for i in range(N):
             w = 0.5 + 0.5 * math.cos(4 * math.pi * (i / N + t / PERIOD))
-            r = (ORANGE[0] + (BLUE[0] - ORANGE[0]) * w) * BRIGHT
-            g = (ORANGE[1] + (BLUE[1] - ORANGE[1]) * w) * BRIGHT
-            b = (ORANGE[2] + (BLUE[2] - ORANGE[2]) * w) * BRIGHT
-            cols.append(RGBColor(clamp(r), clamp(g), clamp(b)))
+            h = h0 + (h1 - h0) * w
+            r, g, b = colorsys.hsv_to_rgb(h, 1.0, BRIGHT)
+            cols.append(RGBColor(clamp(r * 255), clamp(g * 255), clamp(b * 255)))
         try:
             zone.set_colors(cols)
         except Exception as e:
