@@ -12,13 +12,12 @@ BLUE = (0x00, 0x88, 0xFF)
 ORANGE = (0xFF, 0x88, 0x00)
 GREEN = (0x00, 0xC8, 0x64)
 PERIOD = 12.0
-BREATH = 8.0
 XFADE = 1.0
 FPS = 10.0
-IDLE_MIN, IDLE_MAX = 0.20, 0.40
-THINK_MIN, THINK_MAX = 0.30, 1.00
-SWEEP = 2.0
-SWEEP_SIGMA = 3.0
+EDGE = 0.2
+FLASH_ON = 0.2
+FLASH_OFF = 0.15
+FLASH_COUNT = 3
 
 
 def clamp(v):
@@ -41,38 +40,35 @@ def main():
     if len(zone.leds) != N:
         zone.resize(N)
     dev.set_mode("Direct")
-    h0 = colorsys.rgb_to_hsv(ORANGE[0] / 255, ORANGE[1] / 255, ORANGE[2] / 255)[0]
-    h1 = colorsys.rgb_to_hsv(BLUE[0] / 255, BLUE[1] / 255, BLUE[2] / 255)[0]
+    hues = {
+        "blue": colorsys.rgb_to_hsv(BLUE[0] / 255, BLUE[1] / 255, BLUE[2] / 255)[0],
+        "orange": colorsys.rgb_to_hsv(ORANGE[0] / 255, ORANGE[1] / 255, ORANGE[2] / 255)[0],
+    }
+    h0, h1 = hues["orange"], hues["blue"]
+    gh = colorsys.rgb_to_hsv(GREEN[0] / 255, GREEN[1] / 255, GREEN[2] / 255)[0]
+    gr, gg, gb = colorsys.hsv_to_rgb(gh, 1.0, 1.0)
+    gr, gg, gb = gr * 255, gg * 255, gb * 255
     frame = 1.0 / FPS
     t0 = time.monotonic()
     last = t0
     cur = [[0.0, 0.0, 0.0] for _ in range(N)]
     requested = None
     state_t = t0
-    base = None
 
     def target(state, t, t_s):
         cols = []
         for i in range(N):
-            w = 0.5 + 0.5 * math.cos(2 * math.pi * (i / N + t / PERIOD))
+            c = math.cos(2 * math.pi * (i / N + t / PERIOD))
             if state == "idle":
-                w = 0.5 + 0.5 * math.cos(2 * math.pi * i / N)
-                v = IDLE_MIN + (IDLE_MAX - IDLE_MIN) * (0.5 + 0.5 * math.sin(2 * math.pi * t / BREATH))
-                r, g, b = colorsys.hsv_to_rgb(h0 + (h1 - h0) * w, 1.0, v)
-            elif state == "thinking":
-                v = THINK_MIN + (THINK_MAX - THINK_MIN) * w
-                r, g, b = colorsys.hsv_to_rgb(h1, 1.0, v)
-            elif state == "generating":
+                w = 0.5 + 0.5 * c
                 r, g, b = colorsys.hsv_to_rgb(h0 + (h1 - h0) * w, 1.0, 1.0)
+            elif state in ("thinking", "generating"):
+                v = clamp(c / EDGE)
+                r, g, b = colorsys.hsv_to_rgb(hues["blue" if state == "thinking" else "orange"], 1.0, v)
             else:
-                p = t_s / SWEEP * N
-                k = math.exp(-((i - p) ** 2) / (2 * SWEEP_SIGMA ** 2))
-                gr, gg, gb = colorsys.hsv_to_rgb(colorsys.rgb_to_hsv(GREEN[0] / 255, GREEN[1] / 255, GREEN[2] / 255)[0], 1.0, 1.0)
-                r = base[i][0] + (gr - base[i][0]) * k
-                g = base[i][1] + (gg - base[i][1]) * k
-                b = base[i][2] + (gb - base[i][2]) * k
-                cols.append([r, g, b])
-                continue
+                cyc = int(t_s / (FLASH_ON + FLASH_OFF))
+                lit = cyc < FLASH_COUNT and (t_s - cyc * (FLASH_ON + FLASH_OFF)) < FLASH_ON
+                r, g, b = (gr, gg, gb) if lit else (0.0, 0.0, 0.0)
             cols.append([r * 255, g * 255, b * 255])
         return cols
 
@@ -81,10 +77,12 @@ def main():
         state = read_state()
         if state != requested:
             requested = state
-            state_t = t
             if state == "completed":
-                base = [row[:] for row in cur]
-        if requested == "completed" and t - state_t > SWEEP:
+                state_t = t - XFADE
+                cur = target("completed", t, 0.0)
+            else:
+                state_t = t
+        if requested == "completed" and t - state_t > FLASH_COUNT * (FLASH_ON + FLASH_OFF):
             requested = "idle"
             state_t = t
         u = clamp((t - state_t) / XFADE)
