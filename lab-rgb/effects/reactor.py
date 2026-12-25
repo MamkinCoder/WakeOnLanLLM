@@ -32,7 +32,7 @@ def main():
         t = time.time() - t0
         cols = []
         for i in range(N):
-            w = 0.5 + 0.5 * math.cos(4 * math.pi * (i / N + t / PERIOD))
+            w = 0.5 + 0.5 * math.cos(2 * math.pi * (i / N + t / PERIOD))
             h = h0 + (h1 - h0) * w
             r, g, b = colorsys.hsv_to_rgb(h, 1.0, BRIGHT)
             cols.append(RGBColor(clamp(r * 255), clamp(g * 255), clamp(b * 255)))
