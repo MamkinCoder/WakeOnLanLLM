@@ -1,4 +1,5 @@
 import colorsys
+import json
 import math
 import os
 import time
@@ -7,6 +8,7 @@ from openrgb import OpenRGBClient
 from openrgb.utils import RGBColor
 
 STATE_FILE = os.path.expanduser("~/lab-rgb/state")
+TELEM = "/var/lib/radiance-idle/telemetry.json"
 N = 30
 BLUE = (0x00, 0x88, 0xFF)
 ORANGE = (0xFF, 0x88, 0x00)
@@ -29,9 +31,16 @@ def read_state():
     try:
         with open(STATE_FILE) as f:
             s = f.read().strip()
-        return s if s in ("idle", "thinking", "generating", "completed") else "idle"
     except OSError:
+        s = "auto"
+    if s in ("idle", "thinking", "generating", "completed"):
+        return s
+    try:
+        with open(TELEM) as f:
+            s = json.load(f)["state"]
+    except (OSError, ValueError, KeyError):
         return "idle"
+    return {"loading": "idle", "completed_pending": "idle", "prefill": "thinking"}.get(s, s)
 
 
 def main():
@@ -79,13 +88,8 @@ def main():
     while True:
         t = time.monotonic() - t0
         st = read_state()
-        try:
-            mt = os.stat(STATE_FILE).st_mtime
-        except OSError:
-            mt = None
-        if mt != last_mtime:
-            last_mtime = mt
-            if st == "completed":
+        if st != requested:
+            if st == "completed" and not flashing:
                 flashing = True
                 flash_t = t
                 state_t = t - XFADE
@@ -98,6 +102,7 @@ def main():
         if flashing and t - flash_t > FLASH_COUNT * (FLASH_ON + FLASH_OFF):
             flashing = False
             state_t = t
+            requested = st
             print("flash end", flush=True)
         state = "completed" if flashing else requested
         u = clamp((t - state_t) / XFADE)

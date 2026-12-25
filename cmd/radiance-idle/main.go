@@ -9,8 +9,9 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
-	"os"
+"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"time"
 )
@@ -88,6 +89,13 @@ func handler(c *controller) http.Handler {
 	proxy := &httputil.ReverseProxy{Rewrite: func(req *httputil.ProxyRequest) {
 		req.SetURL(radTarget())
 		req.Out.Header.Del("Authorization")
+	}, ModifyResponse: func(resp *http.Response) error {
+		if strings.Contains(resp.Header.Get("Content-Type"), "text/event-stream") {
+			resp.Body = newSSETap(resp.Body, tel)
+		} else {
+			resp.Body = newBodyTap(resp.Body, tel, resp.StatusCode)
+		}
+		return nil
 	}}
 	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
 		log.Printf("model proxy: %v", err)
@@ -126,8 +134,10 @@ func handler(c *controller) http.Handler {
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
+		tel.setLoading(true)
 		err := c.begin(ctx)
 		cancel()
+		tel.setLoading(false)
 		if err != nil {
 			if !errors.Is(err, context.Canceled) {
 				log.Printf("model startup: %v", err)
@@ -135,7 +145,9 @@ func handler(c *controller) http.Handler {
 			http.Error(w, "model unavailable", http.StatusServiceUnavailable)
 			return
 		}
+		tel.start()
 		defer c.end()
+		defer tel.end()
 		proxy.ServeHTTP(w, r)
 	})
 }
@@ -199,6 +211,8 @@ func main() {
 		}
 	}()
 	server := &http.Server{Addr: ":8081", Handler: handler(c), ReadHeaderTimeout: 10 * time.Second}
+	telemetryDir()
+	go telemetryLoop(client)
 	log.Fatal(server.ListenAndServe())
 }
 
