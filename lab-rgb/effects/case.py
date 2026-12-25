@@ -48,7 +48,6 @@ def main():
     h0, h1 = hues["orange"], hues["blue"]
     gh = colorsys.rgb_to_hsv(GREEN[0] / 255, GREEN[1] / 255, GREEN[2] / 255)[0]
     gr, gg, gb = colorsys.hsv_to_rgb(gh, 1.0, 1.0)
-    gr, gg, gb = gr * 255, gg * 255, gb * 255
     frame = 1.0 / FPS
     t0 = time.monotonic()
     last = t0
