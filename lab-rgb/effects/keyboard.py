@@ -89,6 +89,7 @@ def key_map(zone):
 def main():
     client = OpenRGBClient("127.0.0.1", 6742)
     dev = next(d for d in client.devices if "Keychron" in d.name)
+    dev.set_mode("Direct")
     zone = dev.zones[0]
     n = len(zone.leds)
     km = key_map(zone)
