@@ -13,6 +13,8 @@ import (
 
 const telemetryPath = "/var/lib/radiance-idle/telemetry.json"
 
+const COMPLETION_DEBOUNCE_SECONDS = 5
+
 type rgbTel struct {
 	mu           sync.Mutex
 	active       int
@@ -106,7 +108,7 @@ func (t *rgbTel) end() {
 		t.active--
 	}
 	if t.curSuccess && t.active == 0 {
-		t.pendingUntil = time.Now().Add(5 * time.Second)
+		t.pendingUntil = time.Now().Add(time.Duration(COMPLETION_DEBOUNCE_SECONDS) * time.Second)
 		t.state = "completed_pending"
 	} else if t.active == 0 {
 		t.state = "idle"
