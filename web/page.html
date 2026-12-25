@@ -334,6 +334,11 @@ input[type=text],input[type=password]{background:#10222c;color:#edf5fa;border-co
 <label>Общий пароль лаборатории<input type="password" name="password" required autocomplete="off"></label>
 <div class="monitor-open"><button type="button" class="cost-close" id="restart-cancel">Отмена</button><button type="submit" class="cost-close" id="restart-confirm">Перезапустить для всех</button></div>
 </form></dialog>
+<dialog class="cost-dialog" id="mode-dialog" aria-labelledby="mode-dialog-title" aria-describedby="mode-dialog-warning">
+<h3 id="mode-dialog-title">Переключить модель?</h3>
+<p id="mode-dialog-warning">Выбор применится ко всем: текущие ответы закончатся, новые запросы подождут загрузку новой модели.</p>
+<div class="monitor-open"><button type="button" class="cost-close" id="mode-cancel" autofocus>Отмена</button><button type="button" class="cost-close" id="mode-confirm">Переключить для всех</button></div>
+</dialog>
 <div class="mode-list" role="group" aria-labelledby="modes-title">
 <button type="button" class="mode-option" data-mode="fast" aria-pressed="false" disabled><span class="mode-name">Radiance IQ3R-V4 · Fast</span><span class="mode-desc">Qwen4 35B A3B Uncensored. Сжатие IQ3R-V4 с черновиками DFlash2. Текст, картинки, видео и PDF, инструменты, контекст 256K.</span><span class="mode-chips"><span>36,1 ГиБ</span><span>120 ток/с</span><span>Контекст 256K</span></span></button>
 <button type="button" class="mode-option" data-mode="quality" aria-pressed="false" disabled><span class="mode-name">Radiance Heretic IQ4R-V4 · Quality</span><span class="mode-desc">Swift Qwen4 35B A3B Heretic. Более точное сжатие IQ4R-V4 и DFlash2.</span><span class="mode-chips"><span>39,4 ГиБ</span><span>130 ток/с</span><span>Контекст 256K</span></span></button>

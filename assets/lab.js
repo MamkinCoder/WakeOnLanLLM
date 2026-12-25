@@ -90,7 +90,9 @@ if(lab){
   const modeState=lab.querySelector('#mode-state')
   const labels={fast:'Radiance IQ3R-V4 · Fast',quality:'Radiance Heretic IQ4R-V4 · Quality',turbo:'Inkling'}
   const sizes={fast:'36,1 ГиБ',quality:'39,4 ГиБ',turbo:'14,5 ГиБ'}
-  let revision=0,posting=false,modelsReady={}
+  let revision=0,posting=false,modelsReady={},pendingMode=null
+  const modeDialog=lab.querySelector('#mode-dialog')
+  const modeDialogTitle=lab.querySelector('#mode-dialog-title')
   function renderMode(data){
     const {selected,current}=data.mode
     const pending=selected!==current
@@ -113,23 +115,35 @@ if(lab){
     }else if(cooldown)text+=' · смена через '+cooldown+' с'
     modeState.textContent=text
   }
-  for(const button of choices)button.addEventListener('click',async()=>{
-    if(posting||button.disabled)return
+  async function applyMode(mode){
     posting=true
     revision++
     choices.forEach(b=>b.disabled=true)
     modeState.textContent='Сохраняем выбор…'
     try{
-      const response=await fetch('/lab/mode',{method:'POST',headers:{'X-Lab-Mode':button.dataset.mode}})
+      const response=await fetch('/lab/mode',{method:'POST',headers:{'X-Lab-Mode':mode}})
       if(!response.ok)throw new Error(response.status)
-      const mode=await response.json()
-      renderMode({mode,online:true,models:Object.keys(modelsReady).map(id=>({id,ready:modelsReady[id]}))})
+      const data=await response.json()
+      renderMode({mode:data,online:true,models:Object.keys(modelsReady).map(id=>({id,ready:modelsReady[id]}))})
       refresh()
     }catch(error){
       modeState.textContent=error.message==='429'?'Подожди минуту перед сменой модели':'Не удалось сохранить выбор'
     }finally{
       posting=false
     }
+  }
+  for(const button of choices)button.addEventListener('click',()=>{
+    if(posting||button.disabled)return
+    pendingMode=button.dataset.mode
+    modeDialogTitle.textContent='Переключить на '+labels[pendingMode]+'?'
+    modeDialog.showModal()
+  })
+  lab.querySelector('#mode-cancel').addEventListener('click',()=>modeDialog.close())
+  lab.querySelector('#mode-confirm').addEventListener('click',()=>{
+    const mode=pendingMode
+    pendingMode=null
+    modeDialog.close()
+    if(mode)applyMode(mode)
   })
   let busy=false
   async function refresh(){
