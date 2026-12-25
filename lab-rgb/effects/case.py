@@ -11,12 +11,13 @@ N = 30
 BLUE = (0x00, 0x88, 0xFF)
 ORANGE = (0xFF, 0x88, 0x00)
 GREEN = (0x00, 0xC8, 0x64)
-PERIOD = 12.0
+PERIOD_IDLE = 12.0
+PERIOD_ACTIVE = 6.0
 XFADE = 1.0
 FPS = 10.0
 EDGE = 0.2
-FLASH_ON = 0.2
-FLASH_OFF = 0.15
+FLASH_ON = 0.5
+FLASH_OFF = 0.25
 FLASH_COUNT = 3
 
 
@@ -52,13 +53,17 @@ def main():
     t0 = time.monotonic()
     last = t0
     cur = [[0.0, 0.0, 0.0] for _ in range(N)]
-    requested = None
+    requested = "idle"
     state_t = t0
+    flashing = False
+    flash_t = 0.0
+    last_mtime = None
 
     def target(state, t, t_s):
         cols = []
+        period = PERIOD_IDLE if state == "idle" else PERIOD_ACTIVE
         for i in range(N):
-            c = math.cos(2 * math.pi * (i / N + t / PERIOD))
+            c = math.cos(2 * math.pi * (i / N + t / period))
             if state == "idle":
                 w = 0.5 + 0.5 * c
                 r, g, b = colorsys.hsv_to_rgb(h0 + (h1 - h0) * w, 1.0, 1.0)
@@ -74,19 +79,30 @@ def main():
 
     while True:
         t = time.monotonic() - t0
-        state = read_state()
-        if state != requested:
-            requested = state
-            if state == "completed":
+        st = read_state()
+        try:
+            mt = os.stat(STATE_FILE).st_mtime
+        except OSError:
+            mt = None
+        if mt != last_mtime:
+            last_mtime = mt
+            if st == "completed":
+                flashing = True
+                flash_t = t
                 state_t = t - XFADE
                 cur = target("completed", t, 0.0)
+                print("flash start", flush=True)
             else:
+                flashing = False
+                requested = st
                 state_t = t
-        if requested == "completed" and t - state_t > FLASH_COUNT * (FLASH_ON + FLASH_OFF):
-            requested = "idle"
+        if flashing and t - flash_t > FLASH_COUNT * (FLASH_ON + FLASH_OFF):
+            flashing = False
             state_t = t
+            print("flash end", flush=True)
+        state = "completed" if flashing else requested
         u = clamp((t - state_t) / XFADE)
-        tgt = target(requested, t, t - state_t)
+        tgt = target(state, t, t - (flash_t if flashing else state_t))
         for i in range(N):
             for c in range(3):
                 cur[i][c] += (tgt[i][c] - cur[i][c]) * u
