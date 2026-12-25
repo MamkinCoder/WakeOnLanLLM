@@ -17,7 +17,7 @@ ORANGE = (0xFF, 0x88, 0x00)
 GREEN = (0x00, 0xC8, 0x64)
 RED = (0xFF, 0x30, 0x30)
 DIM = (0x0A, 0x16, 0x23)
-FPS = 15.0
+FPS = 3.0
 FADE = 0.45
 TYPE_MIN, TYPE_MAX = 3.0, 10.0
 TPS_MAX = 200.0
@@ -27,6 +27,23 @@ THINK_REV = 2.4
 GEN_REV = 0.6
 DONE_REV = 1.2
 PREVIEW = "--preview" in sys.argv
+FORCE = {}
+if "--state" in sys.argv:
+    FORCE["state"] = sys.argv[sys.argv.index("--state") + 1]
+if "--gpu" in sys.argv:
+    FORCE["gpu"] = float(sys.argv[sys.argv.index("--gpu") + 1])
+if "--ctx" in sys.argv:
+    FORCE["ctx"] = float(sys.argv[sys.argv.index("--ctx") + 1])
+if "--tps" in sys.argv:
+    FORCE["tps"] = float(sys.argv[sys.argv.index("--tps") + 1])
+if "--esc" in sys.argv:
+    FORCE["esc"] = sys.argv[sys.argv.index("--esc") + 1]
+if "--static" in sys.argv:
+    FORCE["static"] = True
+if "--red" in sys.argv:
+    FORCE["red"] = True
+if "--chunk" in sys.argv:
+    FORCE["chunk"] = tuple(int(x) for x in sys.argv[sys.argv.index("--chunk") + 1].split("-"))
 
 ESC = "Key: Escape"
 FKEYS = [f"Key: F{i}" for i in range(1, 13)]
@@ -111,11 +128,24 @@ def main():
     t0 = time.monotonic()
     last = t0
     frame = 1.0 / FPS
+    last_out = None
 
     while True:
         t = time.monotonic() - t0
         tel = read_telem()
         state = tel["state"]
+        if "state" in FORCE:
+            state = FORCE["state"]
+        if "gpu" in FORCE:
+            gpu_ema = FORCE["gpu"]
+        if "ctx" in FORCE:
+            tel = dict(tel)
+            tel["ctx_limit"] = 262144
+            tel["prompt_tokens"] = int(FORCE["ctx"] * 262144)
+        if "tps" in FORCE:
+            tel = dict(tel)
+            tel["reason_tps"] = FORCE["tps"] if state == "thinking" else 0.0
+            tel["content_tps"] = FORCE["tps"] if state == "generating" else 0.0
         if state == "completed" and last_state != "completed":
             arrow_done_t = t
         last_state = state
@@ -132,6 +162,8 @@ def main():
             cols[km[ESC]] = list(GREEN)
         else:
             cols[km[ESC]] = list(RED)
+        if "esc" in FORCE:
+            cols[km[ESC]] = tuple(float(x) for x in FORCE["esc"].split(","))
 
         if gpu_ema >= 0:
             pos = gpu_ema / 100 * GPU_KEYS
@@ -213,11 +245,22 @@ def main():
                 continue
             cols[idx] = [DIM[j] + (col[j] - DIM[j]) * b for j in range(3)]
 
-        out = [RGBColor(int(c[0]), int(c[1]), int(c[2])) for c in cols]
-        try:
-            zone.set_colors(out)
-        except Exception as e:
-            print("set_colors failed:", e, flush=True)
+        if FORCE.get("static"):
+            lo, hi = FORCE.get("chunk", (0, n))
+            for i in range(n):
+                cols[i] = [255.0, 0.0, 0.0] if (FORCE.get("red") and lo <= i < hi) else [0.0, 0.0, 0.0]
+            ecol = [255.0, 0.0, 0.0] if (lo <= km[ESC] < hi) else [0.0, 0.0, 0.0]
+            if "esc" in FORCE:
+                ecol = [float(x) for x in FORCE["esc"].split(",")]
+            cols[km[ESC]] = ecol
+        key = [(int(c[0]), int(c[1]), int(c[2])) for c in cols]
+        if key != last_out:
+            last_out = key
+            out = [RGBColor(*k) for k in key]
+            try:
+                zone.set_colors(out)
+            except Exception as e:
+                print("set_colors failed:", e, flush=True)
         time.sleep(max(0.0, frame - (time.monotonic() - last)))
         last = time.monotonic()
 
